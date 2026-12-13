@@ -1,0 +1,274 @@
+@import "tailwindcss";
+
+:root {
+  --bg-deepest: #0f0f10;
+  --background: #141415;
+  --surface: #19191b;
+  --surface-raised: #232325;
+  --border: rgba(237, 237, 237, 0.08);
+  --border-strong: rgba(237, 237, 237, 0.16);
+  --foreground: #ededed;
+  --secondary: #a1a1a6;
+  --muted: #85858b;
+  --accent: #ededed;
+  --accent-foreground: #141415;
+  --signal: #4cc38a;
+  --danger: #e5484d;
+
+  /* Single easing curve across all interactive states */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html {
+  color-scheme: dark;
+  background-color: var(--background);
+  color: var(--foreground);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior: none;
+}
+
+body {
+  min-height: 100dvh;
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+code,
+pre,
+kbd,
+.font-mono {
+  font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Native touch ergonomics without breaking accessibility zoom */
+button,
+a,
+[role="button"] {
+  touch-action: manipulation;
+}
+
+button,
+[role="button"],
+.control-label {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+@media (pointer: coarse) {
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
+/* Capability-gated hover states using surface & border steps only */
+@media (hover: hover) and (pointer: fine) {
+  .hover-surface:hover {
+    background-color: var(--surface-raised);
+    border-color: var(--border-strong);
+  }
+  .hover-card {
+    transition:
+      border-color 160ms var(--ease-out),
+      background-color 160ms var(--ease-out);
+  }
+  .hover-card:hover {
+    border-color: var(--border-strong);
+    background-color: #1d1d20;
+  }
+  .hover-row:hover {
+    background-color: rgba(237, 237, 237, 0.03);
+  }
+}
+
+/* Tactile press feedback */
+.pressable {
+  transition:
+    transform 140ms var(--ease-out),
+    background-color 140ms var(--ease-out),
+    border-color 140ms var(--ease-out),
+    color 140ms var(--ease-out);
+}
+
+.pressable:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+/* One-shot subtle entrance on load for the hero */
+.hero-enter {
+  animation: heroFadeUp 380ms var(--ease-out) both;
+}
+
+@keyframes heroFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Interruptible CSS transitions for Radix overlays, popovers, tooltips, and drawers */
+.modal-overlay {
+  transition: opacity 200ms var(--ease-out);
+}
+.modal-overlay[data-state="open"] {
+  opacity: 1;
+}
+.modal-overlay[data-state="closed"] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.modal-content {
+  transform-origin: center;
+  transition:
+    opacity 200ms var(--ease-out),
+    transform 200ms var(--ease-out);
+}
+.modal-content[data-state="open"] {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+.modal-content[data-state="closed"] {
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.97);
+  pointer-events: none;
+}
+@starting-style {
+  .modal-content[data-state="open"] {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.97);
+  }
+  .modal-overlay[data-state="open"] {
+    opacity: 0;
+  }
+}
+
+.popover-surface {
+  transform-origin: var(--radix-popover-content-transform-origin, var(--radix-dropdown-menu-content-transform-origin, center));
+  transition:
+    opacity 180ms var(--ease-out),
+    transform 180ms var(--ease-out);
+}
+.popover-surface[data-state="open"] {
+  opacity: 1;
+  transform: scale(1);
+}
+.popover-surface[data-state="closed"] {
+  opacity: 0;
+  transform: scale(0.96);
+  pointer-events: none;
+}
+@starting-style {
+  .popover-surface[data-state="open"] {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+.tooltip-surface {
+  transform-origin: var(--radix-tooltip-content-transform-origin, center);
+  transition:
+    opacity 140ms var(--ease-out),
+    transform 140ms var(--ease-out);
+}
+.tooltip-surface[data-state="delayed-open"],
+.tooltip-surface[data-state="instant-open"] {
+  opacity: 1;
+  transform: scale(1);
+}
+.tooltip-surface[data-state="closed"] {
+  opacity: 0;
+  transform: scale(0.97);
+}
+.tooltip-surface[data-state="instant-open"] {
+  transition-duration: 0ms;
+}
+
+.drawer-surface {
+  transition: transform 300ms var(--ease-out);
+}
+.drawer-surface[data-open="true"] {
+  transform: translateX(0);
+}
+.drawer-surface[data-open="false"] {
+  transform: translateX(-100%);
+  pointer-events: none;
+}
+
+.cli-dock {
+  transition:
+    transform 220ms var(--ease-out),
+    opacity 180ms var(--ease-out);
+}
+.cli-dock[data-visible="true"] {
+  opacity: 1;
+  transform: translateY(0);
+}
+.cli-dock[data-visible="false"] {
+  opacity: 0;
+  transform: translateY(12px);
+  pointer-events: none;
+}
+
+body[data-dock-open="true"] [data-sonner-toaster][data-y-position="bottom"] {
+  bottom: 116px;
+}
+
+@media (max-width: 639px) {
+  body[data-dock-open="true"] [data-sonner-toaster][data-y-position="bottom"] {
+    bottom: 164px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-enter {
+    animation: none;
+  }
+  .pressable:active:not(:disabled) {
+    transform: none;
+  }
+  .modal-content,
+  .modal-content[data-state="open"],
+  .modal-content[data-state="closed"] {
+    transform: translate(-50%, -50%);
+    transition-duration: 120ms;
+  }
+  .popover-surface,
+  .popover-surface[data-state="open"],
+  .popover-surface[data-state="closed"],
+  .tooltip-surface,
+  .tooltip-surface[data-state="delayed-open"],
+  .tooltip-surface[data-state="closed"],
+  .cli-dock {
+    transform: none;
+    transition-duration: 120ms;
+  }
+  .drawer-surface {
+    transition-duration: 150ms;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(237, 237, 237, 0.12);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(237, 237, 237, 0.22);
+}
