@@ -49,10 +49,21 @@ function normalizeOriginUrl(raw?: string | null): string | null {
   }
 }
 
+function normalizeVercelHost(raw?: string | null): string | null {
+  const trimmed = raw?.trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+    return normalizeOriginUrl(trimmed);
+  }
+  return normalizeOriginUrl(`https://${trimmed}`);
+}
+
 export function resolveAppBaseUrl(): string {
   return (
     normalizeOriginUrl(process.env.BETTER_AUTH_URL) ||
     normalizeOriginUrl(process.env.NEXT_PUBLIC_APP_URL) ||
+    normalizeVercelHost(process.env.VERCEL_PROJECT_PRODUCTION_URL) ||
+    normalizeVercelHost(process.env.VERCEL_URL) ||
     "http://localhost:3000"
   );
 }
@@ -61,6 +72,9 @@ export function resolveTrustedOrigins(): string[] {
   const candidates = [
     resolveAppBaseUrl(),
     normalizeOriginUrl(process.env.NEXT_PUBLIC_APP_URL),
+    normalizeVercelHost(process.env.VERCEL_PROJECT_PRODUCTION_URL),
+    normalizeVercelHost(process.env.VERCEL_URL),
+    normalizeVercelHost(process.env.VERCEL_BRANCH_URL),
     "http://localhost:3000",
     "http://127.0.0.1:3000",
     "http://localhost:*",

@@ -3,6 +3,8 @@ import { resolveAppBaseUrl, resolveTrustedOrigins } from "@/lib/auth";
 
 const ORIG_BETTER_AUTH_URL = process.env.BETTER_AUTH_URL;
 const ORIG_PUBLIC_URL = process.env.NEXT_PUBLIC_APP_URL;
+const ORIG_VERCEL_PROD = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+const ORIG_VERCEL_URL = process.env.VERCEL_URL;
 
 afterEach(() => {
   if (ORIG_BETTER_AUTH_URL === undefined) {
@@ -14,6 +16,16 @@ afterEach(() => {
     delete process.env.NEXT_PUBLIC_APP_URL;
   } else {
     process.env.NEXT_PUBLIC_APP_URL = ORIG_PUBLIC_URL;
+  }
+  if (ORIG_VERCEL_PROD === undefined) {
+    delete process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  } else {
+    process.env.VERCEL_PROJECT_PRODUCTION_URL = ORIG_VERCEL_PROD;
+  }
+  if (ORIG_VERCEL_URL === undefined) {
+    delete process.env.VERCEL_URL;
+  } else {
+    process.env.VERCEL_URL = ORIG_VERCEL_URL;
   }
 });
 
@@ -42,7 +54,20 @@ describe("auth URL and trusted origins resolution", () => {
   it("rejects non-http schemes in env base URL and falls back safely", () => {
     process.env.BETTER_AUTH_URL = "javascript:alert(1)";
     process.env.NEXT_PUBLIC_APP_URL = "";
+    delete process.env.VERCEL_PROJECT_PRODUCTION_URL;
+    delete process.env.VERCEL_URL;
 
     expect(resolveAppBaseUrl()).toBe("http://localhost:3000");
+  });
+
+  it("derives https origin from Vercel host environment variables", () => {
+    delete process.env.BETTER_AUTH_URL;
+    delete process.env.NEXT_PUBLIC_APP_URL;
+    process.env.VERCEL_PROJECT_PRODUCTION_URL = "skillvault.vercel.app";
+    process.env.VERCEL_URL = "skillvault-preview.vercel.app";
+
+    expect(resolveAppBaseUrl()).toBe("https://skillvault.vercel.app");
+    expect(resolveTrustedOrigins()).toContain("https://skillvault.vercel.app");
+    expect(resolveTrustedOrigins()).toContain("https://skillvault-preview.vercel.app");
   });
 });
