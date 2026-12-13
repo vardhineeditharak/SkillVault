@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: skillvault-postgres
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5432:5432"
+    environment:
+      POSTGRES_USER: skillvault
+      POSTGRES_PASSWORD: skillvault
+      POSTGRES_DB: skillvault
+    volumes:
+      - skillvault_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U skillvault -d skillvault"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  skillvault_pgdata:
