@@ -108,7 +108,7 @@ function CollectionForm({
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           maxLength={240}
-          className="min-h-[64px]"
+          className="min-h-16"
         />
       </div>
 
@@ -133,7 +133,7 @@ function CollectionForm({
         </div>
       </div>
 
-      <div className="min-h-[20px]">
+      <div className="min-h-5">
         {errorMessage && (
           <p className="text-[13px] text-[#e5484d]" role="alert">
             {errorMessage}

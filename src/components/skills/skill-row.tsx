@@ -114,7 +114,7 @@ export function SkillRow({
             "pressable mt-0.5 sm:mt-0 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-colors duration-150",
             selected
               ? "border-[#ededed] bg-[#ededed] text-[#141415]"
-              : "border-[#ededed]/[0.1] bg-[#141415] text-[#a1a1a6] hover:border-[#ededed]/[0.24] hover:text-[#ededed]"
+              : "border-[#ededed]/10 bg-[#141415] text-[#a1a1a6] hover:border-[#ededed]/24 hover:text-[#ededed]"
           )}
         >
           <AppMorphIcon icon={selected ? Check : Plus} />
@@ -153,7 +153,7 @@ export function SkillRow({
       </div>
 
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-4 pl-11 sm:justify-end sm:pl-0">
-        <span className="hidden xl:inline-block max-w-[220px] truncate font-mono text-[12px] leading-4 text-[#85858b]">
+        <span className="hidden xl:inline-block max-w-55 truncate font-mono text-[12px] leading-4 text-[#85858b]">
           {metaParts.join(" / ")}
         </span>
 
@@ -192,7 +192,7 @@ export function SkillRow({
               size="sm"
               disabled={savingVault || skill.isBookmarked}
               onClick={handleSaveToVault}
-              className="h-8 min-w-[80px] gap-2 px-3 text-[13px]"
+              className="h-8 min-w-20 gap-2 px-3 text-[13px]"
             >
               <AppMorphIcon
                 icon={skill.isBookmarked ? BookmarkCheck : Bookmark}

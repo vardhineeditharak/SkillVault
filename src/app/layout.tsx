@@ -45,7 +45,7 @@ export default function RootLayout({
       lang="en"
       className={`dark ${geistSans.variable} ${geistMono.variable}`}
     >
-      <body className="min-h-[100dvh] bg-[#141415] text-[#ededed] antialiased selection:bg-[#ededed] selection:text-[#141415]">
+      <body className="min-h-dvh bg-[#141415] text-[#ededed] antialiased selection:bg-[#ededed] selection:text-[#141415]">
         {children}
         <Toaster
           theme="dark"

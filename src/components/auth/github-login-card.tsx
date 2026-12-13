@@ -86,9 +86,9 @@ export function GitHubLoginCard({
   }
 
   return (
-    <div className="w-full max-w-md rounded-xl border border-[#ededed]/[0.1] bg-[#19191b] p-6 sm:p-8 shadow-[0_16px_48px_rgba(0,0,0,0.45)]">
+    <div className="w-full max-w-md rounded-xl border border-[#ededed]/10 bg-[#19191b] p-6 sm:p-8 shadow-[0_16px_48px_rgba(0,0,0,0.45)]">
       <div className="mb-6 flex items-center gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#ededed]/[0.1] bg-[#232325] text-[#ededed]">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#ededed]/10 bg-[#232325] text-[#ededed]">
           <SkillVaultMark size={22} />
         </div>
         <div>
@@ -102,7 +102,7 @@ export function GitHubLoginCard({
       </div>
 
       {initialFromHost && (
-        <div className="mb-4 rounded-lg border border-[#ededed]/[0.1] bg-[#232325] px-3 py-2 text-[13px] leading-5 text-[#a1a1a6]">
+        <div className="mb-4 rounded-lg border border-[#ededed]/10 bg-[#232325] px-3 py-2 text-[13px] leading-5 text-[#a1a1a6]">
           Switched to{" "}
           <code className="font-mono text-[#ededed]">{authBaseUrl}</code> so
           cookies match your configured OAuth callback host.
@@ -135,7 +135,7 @@ export function GitHubLoginCard({
         </span>
       </Button>
 
-      <div className="mt-5 flex items-start gap-3 rounded-lg border border-[#ededed]/[0.08] bg-[#0f0f10] p-3 text-[13px] leading-5 text-[#a1a1a6]">
+      <div className="mt-5 flex items-start gap-3 rounded-lg border border-[#ededed]/8 bg-[#0f0f10] p-3 text-[13px] leading-5 text-[#a1a1a6]">
         <ShieldCheck
           className="mt-0.5 h-4 w-4 shrink-0 text-[#ededed]"
           strokeWidth={1.5}
@@ -144,14 +144,14 @@ export function GitHubLoginCard({
           Better Auth stores{" "}
           <code className="font-mono text-[#ededed]">HttpOnly</code> session
           cookies in PostgreSQL. GitHub callback URL:
-          <code className="mt-1 block break-words font-mono text-[12px] text-[#ededed]">
+          <code className="mt-1 block wrap-break-word font-mono text-[12px] text-[#ededed]">
             {expectedCallbackUrl}
           </code>
         </p>
       </div>
 
       {!ready && (
-        <div className="mt-4 space-y-2 rounded-lg border border-[#ededed]/[0.08] bg-[#232325] p-4 text-[13px] leading-5 text-[#a1a1a6]">
+        <div className="mt-4 space-y-2 rounded-lg border border-[#ededed]/8 bg-[#232325] p-4 text-[13px] leading-5 text-[#a1a1a6]">
           <p className="font-medium text-[#ededed]">
             {dbIssue === "unreachable"
               ? "PostgreSQL connection unavailable"
@@ -202,7 +202,7 @@ export function GitHubLoginCard({
             {!githubOAuthConfigured && (
               <li>
                 Create a GitHub OAuth App with callback{" "}
-                <code className="font-mono break-words text-[#ededed]">
+                <code className="font-mono wrap-break-word text-[#ededed]">
                   {expectedCallbackUrl}
                 </code>{" "}
                 and set{" "}
@@ -219,7 +219,7 @@ export function GitHubLoginCard({
         </div>
       )}
 
-      <div className="mt-6 border-t border-[#ededed]/[0.08] pt-4 text-center">
+      <div className="mt-6 border-t border-[#ededed]/8 pt-4 text-center">
         <Link
           href="/"
           className="inline-flex items-center gap-2 text-[13px] font-medium text-[#a1a1a6] hover:text-[#ededed]"

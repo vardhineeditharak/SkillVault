@@ -88,7 +88,7 @@ export function CliInstallerDock({
       aria-hidden={!visible}
       className="cli-dock fixed inset-x-0 bottom-0 z-40 px-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] sm:px-6"
     >
-      <div className="mx-auto max-w-[1280px] rounded-xl border border-[#ededed]/[0.16] bg-[#19191b]/95 p-4 shadow-[0_16px_48px_rgba(0,0,0,0.48)] backdrop-blur-md">
+      <div className="mx-auto max-w-7xl rounded-xl border border-[#ededed]/16 bg-[#19191b]/95 p-4 shadow-[0_16px_48px_rgba(0,0,0,0.48)] backdrop-blur-md">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
           <div className="flex min-w-0 flex-1 flex-col gap-2">
             <div className="flex flex-wrap items-center gap-3">
@@ -110,7 +110,7 @@ export function CliInstallerDock({
                     type="button"
                     onClick={() => onRemoveSkill(skill.id)}
                     title={`Remove ${skill.name}`}
-                    className="pressable inline-flex max-w-[160px] items-center gap-2 rounded-md border border-[#ededed]/[0.1] bg-[#232325] px-2 py-1 font-mono text-[12px] leading-4 text-[#ededed] hover:border-[#e5484d]/40 hover:text-[#e5484d]"
+                    className="pressable inline-flex max-w-40 items-center gap-2 rounded-md border border-[#ededed]/10 bg-[#232325] px-2 py-1 font-mono text-[12px] leading-4 text-[#ededed] hover:border-[#e5484d]/40 hover:text-[#e5484d]"
                   >
                     <span className="truncate">{skill.skillSlug}</span>
                     <CloseIcon className="h-4 w-4 shrink-0 text-[#85858b]" strokeWidth={1.5} />
@@ -124,7 +124,7 @@ export function CliInstallerDock({
               </div>
             </div>
 
-            <div className="flex items-center gap-3 rounded-lg border border-[#ededed]/[0.08] bg-[#0f0f10] px-3 py-2">
+            <div className="flex items-center gap-3 rounded-lg border border-[#ededed]/8 bg-[#0f0f10] px-3 py-2">
               <span className="select-none font-mono text-[12px] text-[#85858b]">
                 $
               </span>
@@ -161,7 +161,7 @@ export function CliInstallerDock({
                 </div>
 
                 <div className="space-y-2">
-                  <label className="flex cursor-pointer items-center justify-between rounded-lg border border-[#ededed]/[0.08] bg-[#0f0f10] px-3 py-2 text-[13px] text-[#ededed]">
+                  <label className="flex cursor-pointer items-center justify-between rounded-lg border border-[#ededed]/8 bg-[#0f0f10] px-3 py-2 text-[13px] text-[#ededed]">
                     <span>
                       Global install (
                       <code className="font-mono text-[#a1a1a6]">-g</code>)
@@ -174,7 +174,7 @@ export function CliInstallerDock({
                     />
                   </label>
 
-                  <label className="flex cursor-pointer items-center justify-between rounded-lg border border-[#ededed]/[0.08] bg-[#0f0f10] px-3 py-2 text-[13px] text-[#ededed]">
+                  <label className="flex cursor-pointer items-center justify-between rounded-lg border border-[#ededed]/8 bg-[#0f0f10] px-3 py-2 text-[13px] text-[#ededed]">
                     <span>
                       Skip prompts (
                       <code className="font-mono text-[#a1a1a6]">-y</code>)
@@ -202,7 +202,7 @@ export function CliInstallerDock({
                           "pressable rounded-lg border px-3 py-2 text-[13px] font-medium",
                           shell === kind
                             ? "border-[#ededed] bg-[#ededed] text-[#141415]"
-                            : "border-[#ededed]/[0.08] bg-[#0f0f10] text-[#a1a1a6] hover-surface"
+                            : "border-[#ededed]/8 bg-[#0f0f10] text-[#a1a1a6] hover-surface"
                         )}
                       >
                         {kind === "bash" ? "Bash / Zsh (&&)" : "PowerShell (;)"}
@@ -228,7 +228,7 @@ export function CliInstallerDock({
                             "pressable rounded-md border px-2 py-1 text-[12px] font-normal leading-4",
                             active
                               ? "border-[#ededed] bg-[#ededed] font-medium text-[#141415]"
-                              : "border-[#ededed]/[0.08] bg-[#0f0f10] text-[#a1a1a6] hover-surface"
+                              : "border-[#ededed]/8 bg-[#0f0f10] text-[#a1a1a6] hover-surface"
                           )}
                         >
                           {agent.label}
@@ -253,7 +253,7 @@ export function CliInstallerDock({
             <Button
               type="button"
               onClick={handleCopy}
-              className="h-9 min-w-[144px] justify-center"
+              className="h-9 min-w-36 justify-center"
             >
               <AppMorphIcon
                 icon={copied ? Check : Copy}

@@ -115,8 +115,8 @@ export function SkillCard({
       className={cn(
         "hover-card group flex flex-col justify-between rounded-xl border p-5",
         selected
-          ? "border-[#ededed]/[0.24] bg-[#232325] shadow-[inset_0_1px_0_rgba(237,237,237,0.1)]"
-          : "border-[#ededed]/[0.08] bg-[#19191b]"
+          ? "border-[#ededed]/24 bg-[#232325] shadow-[inset_0_1px_0_rgba(237,237,237,0.1)]"
+          : "border-[#ededed]/8 bg-[#19191b]"
       )}
     >
       <div className="space-y-3">
@@ -156,7 +156,7 @@ export function SkillCard({
               "pressable flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-colors duration-150",
               selected
                 ? "border-[#ededed] bg-[#ededed] text-[#141415]"
-                : "border-[#ededed]/[0.1] bg-[#141415] text-[#a1a1a6] hover:border-[#ededed]/[0.24] hover:text-[#ededed]"
+                : "border-[#ededed]/10 bg-[#141415] text-[#a1a1a6] hover:border-[#ededed]/24 hover:text-[#ededed]"
             )}
           >
             <AppMorphIcon icon={selected ? Check : Plus} />
@@ -165,7 +165,7 @@ export function SkillCard({
 
         <p
           title={skill.description || undefined}
-          className="line-clamp-2 min-h-[40px] text-[13px] leading-5 text-[#a1a1a6]"
+          className="line-clamp-2 min-h-10 text-[13px] leading-5 text-[#a1a1a6]"
         >
           {skill.description || "No description provided"}
         </p>
@@ -176,7 +176,7 @@ export function SkillCard({
         </p>
       </div>
 
-      <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#ededed]/[0.08] pt-3">
+      <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#ededed]/8 pt-3">
         <div className="flex items-center gap-1">
           <Button
             type="button"

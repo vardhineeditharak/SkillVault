@@ -28,7 +28,7 @@ export function SkillFavicon({
   return (
     <div
       className={cn(
-        "relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#ededed]/[0.08] bg-[#232325] text-[#a1a1a6]",
+        "relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#ededed]/8 bg-[#232325] text-[#a1a1a6]",
         className
       )}
     >

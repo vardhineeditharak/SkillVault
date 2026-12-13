@@ -253,7 +253,7 @@ function AddSkillForm({
             variant="secondary"
             onClick={() => void runFetchMetadata(draft.url)}
             disabled={fetching || !draft.url.trim()}
-            className="shrink-0 min-w-[144px]"
+            className="shrink-0 min-w-36"
           >
             {fetching ? (
               <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
@@ -304,7 +304,7 @@ function AddSkillForm({
                   | "directory",
               }))
             }
-            className="flex h-9 w-full rounded-lg border border-[#ededed]/[0.1] bg-[#19191b] px-3 py-2 text-[14px] text-[#ededed] focus-visible:border-[#ededed]/35 focus-visible:bg-[#232325] focus-visible:outline-none"
+            className="flex h-9 w-full rounded-lg border border-[#ededed]/10 bg-[#19191b] px-3 py-2 text-[14px] text-[#ededed] focus-visible:border-[#ededed]/35 focus-visible:bg-[#232325] focus-visible:outline-none"
           >
             <option value="skills_sh">skills.sh</option>
             <option value="github">GitHub</option>
@@ -368,7 +368,7 @@ function AddSkillForm({
             setDraft((prev) => ({ ...prev, description: e.target.value }))
           }
           maxLength={500}
-          className="min-h-[72px]"
+          className="min-h-18"
         />
       </div>
 
@@ -438,7 +438,7 @@ function AddSkillForm({
                 key={tag}
                 type="button"
                 onClick={() => handleRemoveTag(tag)}
-                className="pressable inline-flex items-center gap-2 rounded-md border border-[#ededed]/[0.1] bg-[#232325] px-2 py-1 font-mono text-[12px] text-[#ededed] hover:border-[#e5484d]/40 hover:text-[#e5484d]"
+                className="pressable inline-flex items-center gap-2 rounded-md border border-[#ededed]/10 bg-[#232325] px-2 py-1 font-mono text-[12px] text-[#ededed] hover:border-[#e5484d]/40 hover:text-[#e5484d]"
               >
                 <span>{tag}</span>
                 <span aria-hidden className="text-[#85858b]">
@@ -467,14 +467,14 @@ function AddSkillForm({
                     "pressable inline-flex items-center gap-2 rounded-lg border px-3 py-1 text-[13px] font-medium",
                     active
                       ? "border-[#ededed]/30 bg-[#232325] text-[#ededed]"
-                      : "border-[#ededed]/[0.08] bg-[#0f0f10] text-[#a1a1a6] hover-surface"
+                      : "border-[#ededed]/8 bg-[#0f0f10] text-[#a1a1a6] hover-surface"
                   )}
                 >
                   <span
                     className="h-2 w-2 rounded-full shrink-0"
                     style={{ backgroundColor: col.color }}
                   />
-                  <span className="max-w-[160px] truncate">{col.name}</span>
+                  <span className="max-w-40 truncate">{col.name}</span>
                   <AppMorphIcon
                     icon={active ? Check : Plus}
                     className="shrink-0"
@@ -501,11 +501,11 @@ function AddSkillForm({
             setDraft((prev) => ({ ...prev, notes: e.target.value }))
           }
           maxLength={2000}
-          className="min-h-[64px]"
+          className="min-h-16"
         />
       </div>
 
-      <div className="min-h-[20px]">
+      <div className="min-h-5">
         {errorMessage && (
           <p className="text-[13px] text-[#e5484d]" role="alert">
             {errorMessage}

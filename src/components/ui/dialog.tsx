@@ -34,7 +34,7 @@ const DialogContent = React.forwardRef<
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        "modal-content fixed left-1/2 top-1/2 z-50 grid w-[calc(100vw-24px)] max-w-xl max-h-[88dvh] overflow-y-auto gap-4 rounded-xl border border-[#ededed]/[0.1] bg-[#19191b] p-6 shadow-[0_16px_48px_rgba(0,0,0,0.45)] focus:outline-none",
+        "modal-content fixed left-1/2 top-1/2 z-50 grid w-[calc(100vw-24px)] max-w-xl max-h-[88dvh] overflow-y-auto gap-4 rounded-xl border border-[#ededed]/10 bg-[#19191b] p-6 shadow-[0_16px_48px_rgba(0,0,0,0.45)] focus:outline-none",
         className
       )}
       {...props}

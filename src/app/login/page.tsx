@@ -36,7 +36,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   const fromHost = resolvedParams?.from_host === "1";
 
   return (
-    <main className="flex min-h-[100dvh] items-center justify-center bg-[#141415] px-4 py-12">
+    <main className="flex min-h-dvh items-center justify-center bg-[#141415] px-4 py-12">
       <GitHubLoginCard
         dbConfigured={isDatabaseConfigured()}
         dbIssue={dbHealth.issue}
