@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ArrowUpRight, Pencil, Trash2 } from "lucide-react";
+import { ArrowUpRight, BadgeCheck, Pencil, Trash2 } from "lucide-react";
 import {
   Bookmark,
   BookmarkCheck,
@@ -13,7 +13,6 @@ import {
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { AppMorphIcon } from "@/components/ui/morph-icon";
-import { SkillFavicon } from "@/components/skills/skill-favicon";
 import { buildInstallCommand } from "@/lib/skills-cli";
 import { cn } from "@/lib/utils";
 
@@ -120,41 +119,42 @@ export function SkillCard({
           : String(skill.installs);
     metaParts.push(`${formatted} installs`);
   }
-  const subtitle =
-    skill.description ||
-    (skill.sourceType === "skills_sh"
-      ? skill.isOfficial
-        ? `Official skill on skills.sh (${skill.skillSlug})`
-        : `Published on skills.sh (${skill.skillSlug})`
-      : "No description provided");
+  const displayDescription =
+    skill.description && skill.description.trim().length > 0
+      ? skill.description.trim()
+      : null;
 
   return (
     <article
       className={cn(
-        "hover-card group flex flex-col justify-between rounded-xl border p-5",
+        "hover-card group flex flex-col justify-between rounded-lg border p-4",
         selected
-          ? "border-[#ededed]/24 bg-[#232325] shadow-[inset_0_1px_0_rgba(237,237,237,0.1)]"
-          : "border-[#ededed]/8 bg-[#19191b]"
+          ? "border-white/28 bg-[#141414]"
+          : "border-white/12 bg-[#0a0a0a]"
       )}
     >
       <div className="space-y-3">
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 flex-1 items-start gap-3">
-            <SkillFavicon
-              src={skill.faviconUrl}
-              name={skill.name}
-              sourceType={skill.sourceType}
-            />
             <div className="min-w-0 flex-1">
-              <h3
-                title={skill.name}
-                className="truncate text-[15px] font-medium leading-5 text-[#ededed]"
-              >
-                {skill.name}
-              </h3>
+              <div className="flex items-center gap-1.5">
+                <h3
+                  title={skill.name}
+                  className="truncate text-[14px] font-medium leading-5 text-[#ededed]"
+                >
+                  {skill.name}
+                </h3>
+                {skill.isOfficial && (
+                  <BadgeCheck
+                    className="h-3.5 w-3.5 shrink-0 text-[#a1a1a1]"
+                    strokeWidth={1.75}
+                    aria-label="Official skill"
+                  />
+                )}
+              </div>
               <p
                 title={`${skill.sourceRepo}@${skill.skillSlug}`}
-                className="mt-1 truncate font-mono text-[12px] leading-4 text-[#85858b]"
+                className="mt-1 truncate font-mono text-[12px] leading-4 text-[#737373]"
               >
                 {skill.sourceRepo}
               </p>
@@ -171,30 +171,32 @@ export function SkillCard({
                 : `Select ${skill.name} for CLI install`
             }
             className={cn(
-              "pressable flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-colors duration-150",
+              "pressable flex h-7 w-7 shrink-0 items-center justify-center rounded-md border transition-colors duration-150",
               selected
-                ? "border-[#ededed] bg-[#ededed] text-[#141415]"
-                : "border-[#ededed]/10 bg-[#141415] text-[#a1a1a6] hover:border-[#ededed]/24 hover:text-[#ededed]"
+                ? "border-[#ededed] bg-[#ededed] text-[#000000]"
+                : "border-white/12 bg-transparent text-[#737373] hover:border-white/28 hover:text-[#ededed]"
             )}
           >
             <AppMorphIcon icon={selected ? Check : Plus} />
           </button>
         </div>
 
-        <p
-          title={subtitle}
-          className="line-clamp-2 min-h-10 text-[13px] leading-5 text-[#a1a1a6]"
-        >
-          {subtitle}
-        </p>
+        {displayDescription && (
+          <p
+            title={displayDescription}
+            className="line-clamp-2 text-[13px] leading-5 text-[#a1a1a1]"
+          >
+            {displayDescription}
+          </p>
+        )}
 
-        <p className="truncate font-mono text-[12px] leading-4 text-[#85858b]">
-          {metaParts.join(" / ")}
+        <p className="truncate font-mono text-[12px] tabular-nums leading-4 text-[#737373]">
+          {metaParts.join(" · ")}
           {overflowTagCount > 0 ? ` +${overflowTagCount}` : ""}
         </p>
       </div>
 
-      <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#ededed]/8 pt-3">
+      <div className="mt-4 flex items-center justify-between gap-2 border-t border-white/10 pt-3">
         <div className="flex items-center gap-1">
           <Button
             type="button"
