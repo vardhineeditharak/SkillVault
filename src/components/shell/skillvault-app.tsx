@@ -1069,13 +1069,13 @@ export function SkillVaultApp({
   );
 
   return (
-    <div className="flex min-h-dvh flex-col bg-[#141415] text-[#ededed]">
+    <div className="flex min-h-dvh flex-col bg-[#000000] text-[#ededed]">
       {/* Sticky Top Header */}
-      <header className="sticky top-0 z-30 border-b border-[#ededed]/8 bg-[#141415] pt-[env(safe-area-inset-top,0px)]">
+      <header className="sticky top-0 z-30 border-b border-white/12 bg-[#000000]/95 backdrop-blur-sm pt-[env(safe-area-inset-top,0px)]">
         <div className="mx-auto flex h-14 max-w-360 items-center justify-between gap-4 px-4 sm:px-8">
           <a
             href="#directory-main"
-            className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-[#ededed] focus:px-3 focus:py-2 focus:text-[12px] focus:font-medium focus:text-[#141415]"
+            className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-[#ededed] focus:px-3 focus:py-2 focus:text-[12px] focus:font-medium focus:text-[#000000]"
           >
             Skip to content
           </a>
@@ -1087,20 +1087,21 @@ export function SkillVaultApp({
                 aria-label={mobileMenuOpen ? "Close filters" : "Open filters"}
                 aria-expanded={mobileMenuOpen}
                 onClick={() => setMobileMenuOpen((prev) => !prev)}
-                className="pressable inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#ededed]/10 bg-[#19191b] text-[#a1a1a6] lg:hidden"
+                className="pressable inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-white/12 bg-[#0a0a0a] text-[#a1a1a1] lg:hidden"
               >
                 <AppMorphIcon icon={mobileMenuOpen ? X : Menu} />
               </button>
 
               <Link
                 href="/"
-                className="flex items-center gap-3 min-w-0 focus-visible:outline-none"
+                className="flex items-center gap-2.5 min-w-0 focus-visible:outline-none"
               >
                 <SkillVaultMark
-                  size={36}
-                  className="h-5 w-7.5 sm:h-6 sm:w-9"
+                  size={30}
+                  className="h-4.5 w-6.5 sm:h-5 sm:w-7.5"
                 />
-                <span className="truncate text-[17px] sm:text-[18px] font-medium leading-none text-[#ededed]">
+                <span className="text-[#525252] select-none">/</span>
+                <span className="truncate text-[16px] font-medium leading-none tracking-tight text-[#ededed]">
                   SkillVault
                 </span>
               </Link>
@@ -1158,10 +1159,10 @@ export function SkillVaultApp({
               placeholder="Search skills or repos"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="h-9 bg-[#19191b] pl-9 pr-12 text-[14px]"
+              className="h-9 border-white/12 bg-[#0a0a0a] pl-9 pr-12 text-[14px]"
               aria-label="Search skills"
             />
-            <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-[#ededed]/10 bg-[#232325] px-1.5 py-0.5 font-mono text-[12px] leading-none text-[#a1a1a6]">
+            <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-white/12 bg-[#141414] px-1.5 py-0.5 font-mono text-[12px] leading-none text-[#a1a1a1]">
               ⌘K
             </kbd>
           </div>
@@ -1262,10 +1263,10 @@ export function SkillVaultApp({
         </div>
 
         {/* Mobile Search Bar */}
-        <div className="border-t border-[#ededed]/8 px-4 py-2 sm:hidden">
+        <div className="border-t border-white/10 px-4 py-2 sm:hidden">
           <div className="relative">
             <Search
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#85858b]"
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#737373]"
               strokeWidth={1.5}
             />
             <Input
@@ -1273,7 +1274,7 @@ export function SkillVaultApp({
               placeholder="Search skills or repos"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="h-9 bg-[#19191b] pl-9"
+              className="h-9 border-white/12 bg-[#0a0a0a] pl-9"
               aria-label="Search skills mobile"
             />
           </div>
@@ -1281,18 +1282,18 @@ export function SkillVaultApp({
       </header>
 
       {/* Hero Band */}
-      <section className="border-b border-[#ededed]/8 bg-[#141415]">
+      <section className="border-b border-white/12 bg-[#000000]">
         <div className="hero-enter mx-auto grid max-w-360 grid-cols-1 gap-8 px-4 py-12 sm:px-8 lg:grid-cols-12 lg:items-center lg:py-16">
           <div className="space-y-6 lg:col-span-7 min-w-0">
             <h1 className="text-[36px] font-medium leading-[1.06] tracking-tight text-[#ededed] sm:text-[44px] lg:text-[48px]">
               Bookmark agent skills and install them in one command
             </h1>
 
-            <p className="max-w-xl text-[18px] font-normal leading-[1.55] text-[#a1a1a6]">
+            <p className="max-w-xl text-[17px] font-normal leading-[1.55] text-[#a1a1a1]">
               Browse open libraries from skills.sh and GitHub, keep personal
               bookmarks in PostgreSQL, and combine selections across repositories
               into a single{" "}
-              <code className="font-mono text-[15px] text-[#ededed]">
+              <code className="whitespace-nowrap font-mono text-[14px] text-[#ededed]">
                 npx skills add
               </code>{" "}
               command.
@@ -1309,14 +1310,14 @@ export function SkillVaultApp({
                 onChange={(e) => setQuickUrl(e.target.value)}
                 placeholder="https://skills.sh/owner/repo/skill"
                 aria-label="Paste skill URL to bookmark"
-                className="h-11 flex-1 bg-[#19191b] font-mono text-[13px]"
+                className="h-11 flex-1 border-white/12 bg-[#0a0a0a] font-mono text-[13px]"
               />
               <Button type="submit" size="lg" className="h-11 shrink-0 px-5">
                 Inspect URL
               </Button>
             </form>
 
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px] text-[#85858b]">
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px] text-[#737373]">
               <span>
                 <strong className="font-mono font-medium tabular-nums text-[#ededed]">
                   {initialDirectory.totalCatalogLibraries.toLocaleString()}
@@ -1340,18 +1341,23 @@ export function SkillVaultApp({
 
           {/* Interactive CLI Terminal Window */}
           <div className="lg:col-span-5 min-w-0">
-            <div className="overflow-hidden rounded-xl border border-[#ededed]/8 bg-[#0f0f10] shadow-[inset_0_1px_0_rgba(237,237,237,0.06)]">
-              <div className="flex items-center justify-between border-b border-[#ededed]/8 bg-[#19191b] px-4 py-3">
+            <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.08em] text-[#737373]">
+              {selectedList.length > 0
+                ? `Live selection (${heroPreviewBuilt.totalSkills} skills)`
+                : "Try it now"}
+            </p>
+            <div className="overflow-hidden rounded-lg border border-white/12 bg-[#0a0a0a]">
+              <div className="flex items-center justify-between border-b border-white/10 bg-[#0a0a0a] px-4 py-2.5">
                 <div className="flex items-center gap-2 min-w-0">
                   <span
                     className={cn(
-                      "h-2 w-2 shrink-0 rounded-full",
-                      selectedList.length > 0 ? "bg-[#4cc38a]" : "bg-[#85858b]"
+                      "h-1.5 w-1.5 shrink-0 rounded-full",
+                      selectedList.length > 0 ? "bg-[#4cc38a]" : "bg-[#737373]"
                     )}
                   />
-                  <span className="truncate font-mono text-[12px] text-[#a1a1a6]">
+                  <span className="truncate font-mono text-[12px] text-[#a1a1a1]">
                     {selectedList.length > 0
-                      ? `live selection (${heroPreviewBuilt.totalSkills} skills)`
+                      ? `multi-repo command`
                       : "multi-repo install preview"}
                   </span>
                 </div>
@@ -1429,7 +1435,7 @@ export function SkillVaultApp({
         className="mx-auto flex w-full max-w-360 flex-1"
       >
         {/* Desktop Sidebar */}
-        <aside className="hidden w-64 shrink-0 border-r border-[#ededed]/8 bg-[#0f0f10] lg:block">
+        <aside className="hidden w-64 shrink-0 border-r border-white/10 bg-[#000000] lg:block">
           <div className="sticky top-14 h-[calc(100dvh-3.5rem)]">
             {sidebarContent}
           </div>
@@ -1439,13 +1445,13 @@ export function SkillVaultApp({
         <div
           onClick={() => setMobileMenuOpen(false)}
           className={cn(
-            "modal-overlay fixed inset-0 z-40 bg-[#0f0f10]/80 lg:hidden",
+            "modal-overlay fixed inset-0 z-40 bg-black/80 lg:hidden",
             mobileMenuOpen ? "opacity-100" : "opacity-0 pointer-events-none"
           )}
         />
         <aside
           data-open={mobileMenuOpen}
-          className="drawer-surface fixed inset-y-0 left-0 z-50 w-72 border-r border-[#ededed]/8 bg-[#0f0f10] lg:hidden"
+          className="drawer-surface fixed inset-y-0 left-0 z-50 w-72 border-r border-white/12 bg-[#000000] lg:hidden"
         >
           <div className="flex h-14 items-center justify-between border-b border-[#ededed]/8 px-4">
             <span className="text-[14px] font-medium text-[#ededed]">
@@ -1691,18 +1697,22 @@ export function SkillVaultApp({
               </div>
             </div>
           ) : viewMode === "list" ? (
-            <div className="overflow-hidden rounded-xl border border-[#ededed]/8 bg-[#19191b]">
-              <div className="hidden sm:flex items-center justify-between border-b border-[#ededed]/8 bg-[#0f0f10] px-4 py-3 text-[12px] font-medium text-[#85858b]">
-                <span>Skill and repository</span>
-                <span>Actions</span>
+            <div className="overflow-hidden border-t border-white/12 bg-[#000000]">
+              <div className="hidden sm:grid sm:grid-cols-[2.5rem_2rem_1fr_6.5rem_auto] items-center gap-x-3 border-b border-white/12 px-4 py-2.5 font-mono text-[11px] uppercase tracking-[0.08em] text-[#737373]">
+                <span className="text-right">#</span>
+                <span />
+                <span>Skill</span>
+                <span className="text-right">Installs</span>
+                <span className="min-w-42 text-right">Actions</span>
               </div>
-              <div className="divide-y divide-[#ededed]/6">
-                {filteredSkills.map((skill) => {
+              <div className="divide-y divide-white/8 border-b border-white/12">
+                {filteredSkills.map((skill, idx) => {
                   const key = getSelectionKey(skill);
                   return (
                     <SkillRow
                       key={skill.id}
                       skill={skill}
+                      rank={idx + 1}
                       selected={Boolean(selectedMap[key])}
                       mode={activeTab}
                       onToggleSelect={handleToggleSelect}
@@ -1783,8 +1793,8 @@ export function SkillVaultApp({
           )}
 
           {activeTab === "explore" && filteredSkills.length > 0 && (
-            <div className="mt-6 flex flex-col items-center justify-between gap-3 rounded-xl border border-[#ededed]/8 bg-[#19191b] px-4 py-3 sm:flex-row">
-              <p className="font-mono text-[12px] tabular-nums text-[#85858b]">
+            <div className="mt-6 flex flex-col items-center justify-between gap-3 border-t border-white/10 pt-4 sm:flex-row">
+              <p className="font-mono text-[12px] tabular-nums text-[#737373]">
                 Showing {filteredSkills.length.toLocaleString()} of{" "}
                 {directoryTotal.toLocaleString()} skills
               </p>
