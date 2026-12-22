@@ -2,7 +2,7 @@
   "name": "skillvault",
   "version": "0.1.0",
   "private": true,
-  "description": "Open-source Agent Skills Bookmark Manager and Multi-Skill Vercel Skills CLI Installer",
+  "description": "Open-source skills.sh directory, AI agent skills bookmark manager, and project-level multi-skill CLI installer",
   "license": "MIT",
   "scripts": {
     "dev": "next dev --hostname 127.0.0.1",
