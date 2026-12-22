@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ArrowUpRight, Pencil, Trash2 } from "lucide-react";
+import { ArrowUpRight, BadgeCheck, Pencil, Trash2 } from "lucide-react";
 import {
   Bookmark,
   BookmarkCheck,
@@ -13,13 +13,13 @@ import {
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { AppMorphIcon } from "@/components/ui/morph-icon";
-import { SkillFavicon } from "@/components/skills/skill-favicon";
 import { buildInstallCommand } from "@/lib/skills-cli";
 import { cn } from "@/lib/utils";
 import type { DisplaySkill } from "./skill-card";
 
 interface SkillRowProps {
   skill: DisplaySkill;
+  rank?: number;
   selected: boolean;
   mode: "explore" | "vault";
   onToggleSelect: (skill: DisplaySkill) => void;
@@ -29,14 +29,19 @@ interface SkillRowProps {
   onRequestDelete?: (skill: DisplaySkill) => void;
 }
 
-const SOURCE_LABEL: Record<DisplaySkill["sourceType"], string> = {
-  skills_sh: "skills.sh",
-  github: "GitHub",
-  directory: "Directory",
-};
+function formatInstallsCompact(count: number): string {
+  if (count >= 1_000_000) {
+    return `${(count / 1_000_000).toFixed(count >= 10_000_000 ? 0 : 1)}M`;
+  }
+  if (count >= 1_000) {
+    return `${(count / 1_000).toFixed(count >= 10_000 ? 0 : 1)}K`;
+  }
+  return String(count);
+}
 
 export function SkillRow({
   skill,
+  rank,
   selected,
   mode,
   onToggleSelect,
@@ -91,183 +96,201 @@ export function SkillRow({
     }
   }
 
-  const metaParts = [SOURCE_LABEL[skill.sourceType], ...skill.tags.slice(0, 2)];
-  if (typeof skill.installs === "number" && skill.installs > 0) {
-    const formatted =
-      skill.installs >= 1_000_000
-        ? `${(skill.installs / 1_000_000).toFixed(skill.installs >= 10_000_000 ? 0 : 1)}M`
-        : skill.installs >= 1_000
-          ? `${(skill.installs / 1_000).toFixed(skill.installs >= 10_000 ? 0 : 1)}K`
-          : String(skill.installs);
-    metaParts.push(`${formatted} installs`);
-  }
-  const subtitle =
-    skill.description ||
-    (skill.sourceType === "skills_sh"
-      ? skill.isOfficial
-        ? "Official skill indexed from skills.sh"
-        : "Indexed from skills.sh directory"
-      : "No description provided");
+  const hasInstalls = typeof skill.installs === "number" && skill.installs > 0;
+  const displayDescription =
+    skill.description && skill.description.trim().length > 0
+      ? skill.description.trim()
+      : null;
 
   return (
     <div
       className={cn(
-        "hover-row group flex flex-col gap-3 px-4 py-3 transition-colors duration-150 sm:flex-row sm:items-center sm:justify-between sm:gap-4",
-        selected ? "bg-[#232325]/80" : "bg-transparent"
+        "hover-row group grid grid-cols-[2rem_1fr_auto] items-center gap-x-3 gap-y-2 px-3 py-3 transition-colors duration-150 sm:grid-cols-[2.5rem_2rem_1fr_6.5rem_auto] sm:px-4",
+        selected ? "bg-white/8" : "bg-transparent"
       )}
     >
-      <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
-        <button
-          type="button"
-          onClick={() => onToggleSelect(skill)}
-          aria-pressed={selected}
-          aria-label={
-            selected
-              ? `Remove ${skill.name} from installer`
-              : `Select ${skill.name} for CLI install`
-          }
-          className={cn(
-            "pressable mt-0.5 sm:mt-0 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-colors duration-150",
-            selected
-              ? "border-[#ededed] bg-[#ededed] text-[#141415]"
-              : "border-[#ededed]/10 bg-[#141415] text-[#a1a1a6] hover:border-[#ededed]/24 hover:text-[#ededed]"
-          )}
-        >
-          <AppMorphIcon icon={selected ? Check : Plus} />
-        </button>
+      {/* Rank (#) */}
+      <span className="hidden sm:block text-right font-mono text-[13px] tabular-nums text-[#737373]">
+        {typeof rank === "number" ? rank : "—"}
+      </span>
 
-        <SkillFavicon
-          src={skill.faviconUrl}
-          name={skill.name}
-          sourceType={skill.sourceType}
-        />
+      {/* Multi-select Toggle */}
+      <button
+        type="button"
+        onClick={() => onToggleSelect(skill)}
+        aria-pressed={selected}
+        aria-label={
+          selected
+            ? `Remove ${skill.name} from installer`
+            : `Select ${skill.name} for CLI install`
+        }
+        className={cn(
+          "pressable flex h-7 w-7 shrink-0 items-center justify-center rounded-md border transition-colors duration-150",
+          selected
+            ? "border-[#ededed] bg-[#ededed] text-[#000000]"
+            : "border-white/12 bg-transparent text-[#737373] hover:border-white/28 hover:text-[#ededed]"
+        )}
+      >
+        <AppMorphIcon icon={selected ? Check : Plus} />
+      </button>
 
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-            <h3
-              title={skill.name}
-              className="truncate text-[14px] font-medium leading-5 text-[#ededed]"
-            >
-              {skill.name}
-            </h3>
-            <span
-              title={`${skill.sourceRepo}@${skill.skillSlug}`}
-              className="truncate font-mono text-[12px] leading-4 text-[#85858b]"
-            >
-              {skill.sourceRepo}
-              <span className="text-[#85858b]">@</span>
-              <span className="text-[#a1a1a6]">{skill.skillSlug}</span>
-            </span>
-          </div>
-          <p
-            title={subtitle}
-            className="mt-1 truncate text-[13px] leading-5 text-[#a1a1a6]"
-          >
-            {subtitle}
-          </p>
-        </div>
-      </div>
-
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-4 pl-11 sm:justify-end sm:pl-0">
-        <span className="hidden xl:inline-block max-w-64 truncate font-mono text-[12px] leading-4 text-[#85858b]">
-          {metaParts.join(" / ")}
-        </span>
-
-        <div className="flex items-center gap-1">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={handleCopySingleCommand}
-            aria-label={`Copy install command for ${skill.name}`}
-            className="h-8 gap-2 px-2 font-mono text-[12px] text-[#a1a1a6]"
-          >
-            <AppMorphIcon
-              icon={copiedSingle ? Check : Copy}
-              className={copiedSingle ? "text-[#4cc38a]" : undefined}
-            />
-            <span className="w-12 text-left">
-              {copiedSingle ? "Copied" : "Copy"}
-            </span>
-          </Button>
-
+      {/* Skill Name + Repository */}
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
           <a
             href={skill.url}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label={`Open ${skill.name} source`}
-            className="pressable inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#a1a1a6] hover:bg-[#232325] hover:text-[#ededed]"
+            title={skill.name}
+            className="truncate text-[14px] font-medium leading-5 text-[#ededed] hover:underline underline-offset-4"
           >
-            <ArrowUpRight className="h-4 w-4" strokeWidth={1.5} />
+            {skill.name}
           </a>
-
-          {mode === "explore" && onSaveToVault && (
-            <Button
-              type="button"
-              variant={skill.isBookmarked ? "secondary" : "outline"}
-              size="sm"
-              disabled={savingVault || skill.isBookmarked}
-              onClick={handleSaveToVault}
-              className="h-8 min-w-20 gap-2 px-3 text-[13px]"
-            >
-              <AppMorphIcon
-                icon={skill.isBookmarked ? BookmarkCheck : Bookmark}
-                className={skill.isBookmarked ? "text-[#4cc38a]" : undefined}
-              />
-              <span>{skill.isBookmarked ? "Saved" : "Save"}</span>
-            </Button>
-          )}
-
-          {mode === "vault" && (
-            <>
-              {onToggleFavorite && (
-                <button
-                  type="button"
-                  onClick={() => onToggleFavorite(skill)}
-                  aria-label={
-                    skill.isFavorite
-                      ? `Unfavorite ${skill.name}`
-                      : `Favorite ${skill.name}`
-                  }
-                  aria-pressed={Boolean(skill.isFavorite)}
-                  className={cn(
-                    "pressable inline-flex h-8 w-8 items-center justify-center rounded-lg hover:bg-[#232325]",
-                    skill.isFavorite
-                      ? "text-[#ededed]"
-                      : "text-[#85858b] hover:text-[#ededed]"
-                  )}
-                >
-                  <AppMorphIcon
-                    icon={Heart}
-                    fill={skill.isFavorite ? "currentColor" : "none"}
-                  />
-                </button>
-              )}
-
-              {onEdit && (
-                <button
-                  type="button"
-                  onClick={() => onEdit(skill)}
-                  aria-label={`Edit ${skill.name}`}
-                  className="pressable inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#85858b] hover:bg-[#232325] hover:text-[#ededed]"
-                >
-                  <Pencil className="h-4 w-4" strokeWidth={1.5} />
-                </button>
-              )}
-
-              {onRequestDelete && (
-                <button
-                  type="button"
-                  onClick={() => onRequestDelete(skill)}
-                  aria-label={`Delete ${skill.name}`}
-                  className="pressable inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#85858b] hover:bg-[#e5484d]/15 hover:text-[#e5484d]"
-                >
-                  <Trash2 className="h-4 w-4" strokeWidth={1.5} />
-                </button>
-              )}
-            </>
-          )}
+          <span
+            title={`${skill.sourceRepo}@${skill.skillSlug}`}
+            className="truncate font-mono text-[12px] leading-4 text-[#737373]"
+          >
+            {skill.sourceRepo}
+          </span>
         </div>
+        {displayDescription && (
+          <p
+            title={displayDescription}
+            className="mt-0.5 truncate text-[12px] leading-4 text-[#a1a1a1]"
+          >
+            {displayDescription}
+          </p>
+        )}
+      </div>
+
+      {/* Installs Column (never truncated) */}
+      <div className="hidden sm:flex items-center justify-end gap-1.5 font-mono text-[13px] tabular-nums text-[#ededed]">
+        {skill.isOfficial && (
+          <BadgeCheck
+            className="h-3.5 w-3.5 shrink-0 text-[#a1a1a1]"
+            strokeWidth={1.75}
+            aria-label="Official skill"
+          />
+        )}
+        <span className={hasInstalls ? "text-[#ededed]" : "text-[#737373]"}>
+          {hasInstalls ? formatInstallsCompact(skill.installs as number) : "—"}
+        </span>
+      </div>
+
+      {/* Actions */}
+      <div className="flex shrink-0 items-center justify-end gap-1">
+        {hasInstalls && (
+          <span className="mr-1.5 flex items-center gap-1 font-mono text-[12px] tabular-nums text-[#a1a1a1] sm:hidden">
+            {skill.isOfficial && (
+              <BadgeCheck
+                className="h-3.5 w-3.5 shrink-0 text-[#a1a1a1]"
+                strokeWidth={1.75}
+              />
+            )}
+            {formatInstallsCompact(skill.installs as number)}
+          </span>
+        )}
+
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={handleCopySingleCommand}
+          aria-label={`Copy install command for ${skill.name}`}
+          className="h-8 gap-1.5 px-2 font-mono text-[12px] text-[#a1a1a1] hover:bg-white/8 hover:text-[#ededed]"
+        >
+          <AppMorphIcon
+            icon={copiedSingle ? Check : Copy}
+            className={copiedSingle ? "text-[#4cc38a]" : undefined}
+          />
+          <span className="hidden md:inline w-11 text-left">
+            {copiedSingle ? "Copied" : "Copy"}
+          </span>
+        </Button>
+
+        <a
+          href={skill.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`Open ${skill.name} source`}
+          className="pressable hidden sm:inline-flex h-8 w-8 items-center justify-center rounded-md text-[#737373] hover:bg-white/8 hover:text-[#ededed]"
+        >
+          <ArrowUpRight className="h-4 w-4" strokeWidth={1.5} />
+        </a>
+
+        {mode === "explore" && onSaveToVault && (
+          <Button
+            type="button"
+            variant={skill.isBookmarked ? "secondary" : "outline"}
+            size="sm"
+            disabled={savingVault || skill.isBookmarked}
+            onClick={handleSaveToVault}
+            className={cn(
+              "h-8 min-w-18 gap-1.5 px-2.5 text-[12px]",
+              skill.isBookmarked
+                ? "border-white/12 bg-white/8 text-[#ededed]"
+                : "border-white/12 bg-transparent text-[#ededed] hover:border-white/24 hover:bg-white/8"
+            )}
+          >
+            <AppMorphIcon
+              icon={skill.isBookmarked ? BookmarkCheck : Bookmark}
+              className={skill.isBookmarked ? "text-[#4cc38a]" : undefined}
+            />
+            <span className="hidden sm:inline">
+              {skill.isBookmarked ? "Saved" : "Save"}
+            </span>
+          </Button>
+        )}
+
+        {mode === "vault" && (
+          <>
+            {onToggleFavorite && (
+              <button
+                type="button"
+                onClick={() => onToggleFavorite(skill)}
+                aria-label={
+                  skill.isFavorite
+                    ? `Unfavorite ${skill.name}`
+                    : `Favorite ${skill.name}`
+                }
+                aria-pressed={Boolean(skill.isFavorite)}
+                className={cn(
+                  "pressable inline-flex h-8 w-8 items-center justify-center rounded-md hover:bg-white/8",
+                  skill.isFavorite
+                    ? "text-[#ededed]"
+                    : "text-[#737373] hover:text-[#ededed]"
+                )}
+              >
+                <AppMorphIcon
+                  icon={Heart}
+                  fill={skill.isFavorite ? "currentColor" : "none"}
+                />
+              </button>
+            )}
+
+            {onEdit && (
+              <button
+                type="button"
+                onClick={() => onEdit(skill)}
+                aria-label={`Edit ${skill.name}`}
+                className="pressable inline-flex h-8 w-8 items-center justify-center rounded-md text-[#737373] hover:bg-white/8 hover:text-[#ededed]"
+              >
+                <Pencil className="h-4 w-4" strokeWidth={1.5} />
+              </button>
+            )}
+
+            {onRequestDelete && (
+              <button
+                type="button"
+                onClick={() => onRequestDelete(skill)}
+                aria-label={`Delete ${skill.name}`}
+                className="pressable inline-flex h-8 w-8 items-center justify-center rounded-md text-[#737373] hover:bg-[#e5484d]/15 hover:text-[#e5484d]"
+              >
+                <Trash2 className="h-4 w-4" strokeWidth={1.5} />
+              </button>
+            )}
+          </>
+        )}
       </div>
     </div>
   );
