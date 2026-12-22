@@ -50,14 +50,18 @@ async function queryDirectoryFromDatabase(options: {
       );
     }
     if (options.q) {
-      const pattern = `%${options.q}%`;
-      conditions.push(
-        or(
-          ilike(librarySkills.name, pattern),
-          ilike(librarySkills.skillSlug, pattern),
-          ilike(librarySkills.sourceRepo, pattern)
-        )
-      );
+      const terms = options.q.trim().split(/\s+/).filter(Boolean).slice(0, 8);
+      for (const term of terms) {
+        const escaped = term.replace(/[\\%_]/g, "\\$&");
+        const pattern = `%${escaped}%`;
+        conditions.push(
+          or(
+            ilike(librarySkills.name, pattern),
+            ilike(librarySkills.skillSlug, pattern),
+            ilike(librarySkills.sourceRepo, pattern)
+          )
+        );
+      }
     }
 
     const whereClause = conditions.length > 0 ? and(...conditions) : undefined;

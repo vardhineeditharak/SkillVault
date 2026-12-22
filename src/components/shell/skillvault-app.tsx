@@ -127,7 +127,7 @@ export function SkillVaultApp({
   const [directoryLoading, setDirectoryLoading] = React.useState(false);
   const [directoryLoadingMore, setDirectoryLoadingMore] = React.useState(false);
   const [officialOnly, setOfficialOnly] = React.useState(false);
-  const isFirstDirectoryEffectRef = React.useRef(true);
+  const lastDirectoryKeyRef = React.useRef("||all|false");
 
   // Filters
   const [searchQuery, setSearchQuery] = React.useState("");
@@ -233,11 +233,11 @@ export function SkillVaultApp({
 
   // Debounced server-backed directory search & filtering across all 21K+ skills.sh skills
   React.useEffect(() => {
-    if (isFirstDirectoryEffectRef.current) {
-      isFirstDirectoryEffectRef.current = false;
-      return;
-    }
     if (activeTab !== "explore") return;
+
+    const q = searchQuery.trim();
+    const queryKey = `${q}||${selectedLibrarySlug}|${officialOnly}`;
+    if (queryKey === lastDirectoryKeyRef.current) return;
 
     const controller = new AbortController();
     const timer = setTimeout(async () => {
@@ -247,7 +247,6 @@ export function SkillVaultApp({
           page: "1",
           limit: "50",
         });
-        const q = searchQuery.trim();
         if (q) params.set("q", q);
         if (selectedLibrarySlug !== "all") {
           params.set("library", selectedLibrarySlug);
@@ -257,20 +256,26 @@ export function SkillVaultApp({
         const res = await fetch(`/api/directory?${params.toString()}`, {
           signal: controller.signal,
         });
-        if (!res.ok) return;
+        if (!res.ok) {
+          toast.error("Search failed. Please try again.");
+          return;
+        }
         const data = (await res.json()) as DirectoryPageResult;
+        lastDirectoryKeyRef.current = queryKey;
         setDirectorySkills(data.skills);
         setDirectoryTotal(data.total);
         setDirectoryPage(data.page);
         setDirectoryHasMore(data.hasMore);
-      } catch {
-        // Ignore aborted fetches
+      } catch (err) {
+        if (!controller.signal.aborted && err instanceof Error && err.name !== "AbortError") {
+          toast.error("Could not reach search endpoint");
+        }
       } finally {
         if (!controller.signal.aborted) {
           setDirectoryLoading(false);
         }
       }
-    }, 180);
+    }, q ? 180 : 0);
 
     return () => {
       clearTimeout(timer);
@@ -458,7 +463,32 @@ export function SkillVaultApp({
     });
   }
 
-  function handleSelectVisible() {
+  const visibleSelectedCount = React.useMemo(() => {
+    let count = 0;
+    for (const skill of filteredSkills) {
+      if (selectedMap[`${skill.sourceRepo}::${skill.skillSlug}`]) count += 1;
+    }
+    return count;
+  }, [filteredSkills, selectedMap]);
+
+  const allVisibleSelected =
+    filteredSkills.length > 0 && visibleSelectedCount === filteredSkills.length;
+
+  function handleToggleSelectAllVisible() {
+    if (filteredSkills.length === 0) return;
+
+    if (allVisibleSelected) {
+      setSelectedMap((prev) => {
+        const next = { ...prev };
+        for (const skill of filteredSkills) {
+          delete next[getSelectionKey(skill)];
+        }
+        return next;
+      });
+      toast.success(`Deselected ${filteredSkills.length} visible skills`);
+      return;
+    }
+
     setSelectedMap((prev) => {
       const next = { ...prev };
       for (const skill of filteredSkills) {
@@ -473,6 +503,13 @@ export function SkillVaultApp({
       return next;
     });
     toast.success(`Selected ${filteredSkills.length} visible skills`);
+  }
+
+  function handleDeselectAll() {
+    const count = selectedList.length;
+    if (count === 0) return;
+    setSelectedMap({});
+    toast.success(`Deselected all ${count} skills`);
   }
 
   async function handleCopyHeroTerminal() {
@@ -1159,12 +1196,32 @@ export function SkillVaultApp({
               placeholder="Search skills or repos"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="h-9 border-white/12 bg-[#0a0a0a] pl-9 pr-12 text-[14px]"
+              onKeyDown={(e) => {
+                if (e.key === "Escape" && searchQuery) {
+                  e.preventDefault();
+                  setSearchQuery("");
+                }
+              }}
+              className="h-9 border-white/12 bg-[#0a0a0a] pl-9 pr-14 text-[14px] [&::-webkit-search-cancel-button]:hidden"
               aria-label="Search skills"
             />
-            <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-white/12 bg-[#141414] px-1.5 py-0.5 font-mono text-[12px] leading-none text-[#a1a1a1]">
-              ⌘K
-            </kbd>
+            {searchQuery ? (
+              <button
+                type="button"
+                aria-label="Clear search"
+                onClick={() => {
+                  setSearchQuery("");
+                  searchInputRef.current?.focus();
+                }}
+                className="pressable absolute right-2 top-1/2 -translate-y-1/2 inline-flex h-5 w-5 items-center justify-center rounded text-[#737373] hover:bg-white/10 hover:text-[#ededed]"
+              >
+                <CloseIcon className="h-3.5 w-3.5" strokeWidth={1.75} />
+              </button>
+            ) : (
+              <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-white/12 bg-[#141414] px-1.5 py-0.5 font-mono text-[12px] leading-none text-[#a1a1a1]">
+                ⌘K
+              </kbd>
+            )}
           </div>
 
           {/* Primary Actions */}
@@ -1274,9 +1331,25 @@ export function SkillVaultApp({
               placeholder="Search skills or repos"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="h-9 border-white/12 bg-[#0a0a0a] pl-9"
+              onKeyDown={(e) => {
+                if (e.key === "Escape" && searchQuery) {
+                  e.preventDefault();
+                  setSearchQuery("");
+                }
+              }}
+              className="h-9 border-white/12 bg-[#0a0a0a] pl-9 pr-9 [&::-webkit-search-cancel-button]:hidden"
               aria-label="Search skills mobile"
             />
+            {searchQuery && (
+              <button
+                type="button"
+                aria-label="Clear search"
+                onClick={() => setSearchQuery("")}
+                className="pressable absolute right-2 top-1/2 -translate-y-1/2 inline-flex h-5 w-5 items-center justify-center rounded text-[#737373] hover:bg-white/10 hover:text-[#ededed]"
+              >
+                <CloseIcon className="h-3.5 w-3.5" strokeWidth={1.75} />
+              </button>
+            )}
           </div>
         </div>
       </header>
@@ -1580,10 +1653,22 @@ export function SkillVaultApp({
                   type="button"
                   variant="secondary"
                   size="sm"
-                  onClick={handleSelectVisible}
+                  onClick={handleToggleSelectAllVisible}
                   className="h-8 text-[13px]"
                 >
-                  Select visible
+                  {allVisibleSelected ? "Deselect all" : "Select all"}
+                </Button>
+              )}
+
+              {selectedList.length > 0 && !allVisibleSelected && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleDeselectAll}
+                  className="h-8 text-[13px] text-[#a1a1a1] hover:text-[#ededed]"
+                >
+                  Deselect all ({selectedList.length})
                 </Button>
               )}
 
@@ -1700,7 +1785,34 @@ export function SkillVaultApp({
             <div className="overflow-hidden border-t border-white/12 bg-[#000000]">
               <div className="hidden sm:grid sm:grid-cols-[2.5rem_2rem_1fr_6.5rem_auto] items-center gap-x-3 border-b border-white/12 px-4 py-2.5 font-mono text-[11px] uppercase tracking-[0.08em] text-[#737373]">
                 <span className="text-right">#</span>
-                <span />
+                <button
+                  type="button"
+                  onClick={handleToggleSelectAllVisible}
+                  aria-label={
+                    allVisibleSelected
+                      ? "Deselect all visible skills"
+                      : "Select all visible skills"
+                  }
+                  aria-pressed={allVisibleSelected}
+                  className={cn(
+                    "pressable flex h-6 w-6 items-center justify-center rounded border transition-colors duration-150",
+                    allVisibleSelected
+                      ? "border-[#ededed] bg-[#ededed] text-[#000000]"
+                      : visibleSelectedCount > 0
+                        ? "border-white/30 bg-white/12 text-[#ededed]"
+                        : "border-white/12 bg-transparent text-[#737373] hover:border-white/28 hover:text-[#ededed]"
+                  )}
+                >
+                  <AppMorphIcon
+                    icon={
+                      allVisibleSelected
+                        ? Check
+                        : visibleSelectedCount > 0
+                          ? X
+                          : Plus
+                    }
+                  />
+                </button>
                 <span>Skill</span>
                 <span className="text-right">Installs</span>
                 <span className="min-w-42 text-right">Actions</span>

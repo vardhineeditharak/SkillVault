@@ -13,6 +13,7 @@ import {
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { AppMorphIcon } from "@/components/ui/morph-icon";
+import { SkillFavicon } from "@/components/skills/skill-favicon";
 import { buildInstallCommand } from "@/lib/skills-cli";
 import { cn } from "@/lib/utils";
 import type { DisplaySkill } from "./skill-card";
@@ -135,32 +136,39 @@ export function SkillRow({
       </button>
 
       {/* Skill Name + Repository */}
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-          <a
-            href={skill.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            title={skill.name}
-            className="truncate text-[14px] font-medium leading-5 text-[#ededed] hover:underline underline-offset-4"
-          >
-            {skill.name}
-          </a>
-          <span
-            title={`${skill.sourceRepo}@${skill.skillSlug}`}
-            className="truncate font-mono text-[12px] leading-4 text-[#737373]"
-          >
-            {skill.sourceRepo}
-          </span>
+      <div className="flex min-w-0 items-center gap-2.5">
+        <SkillFavicon
+          src={skill.faviconUrl}
+          name={skill.name}
+          sourceType={skill.sourceType}
+        />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+            <a
+              href={skill.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              title={skill.name}
+              className="truncate text-[14px] font-medium leading-5 text-[#ededed] hover:underline underline-offset-4"
+            >
+              {skill.name}
+            </a>
+            <span
+              title={`${skill.sourceRepo}@${skill.skillSlug}`}
+              className="truncate font-mono text-[12px] leading-4 text-[#737373]"
+            >
+              {skill.sourceRepo}
+            </span>
+          </div>
+          {displayDescription && (
+            <p
+              title={displayDescription}
+              className="mt-0.5 truncate text-[12px] leading-4 text-[#a1a1a1]"
+            >
+              {displayDescription}
+            </p>
+          )}
         </div>
-        {displayDescription && (
-          <p
-            title={displayDescription}
-            className="mt-0.5 truncate text-[12px] leading-4 text-[#a1a1a1]"
-          >
-            {displayDescription}
-          </p>
-        )}
       </div>
 
       {/* Installs Column (never truncated) */}

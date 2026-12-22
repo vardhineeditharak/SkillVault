@@ -13,6 +13,7 @@ import {
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { AppMorphIcon } from "@/components/ui/morph-icon";
+import { SkillFavicon } from "@/components/skills/skill-favicon";
 import { buildInstallCommand } from "@/lib/skills-cli";
 import { cn } from "@/lib/utils";
 
@@ -135,7 +136,13 @@ export function SkillCard({
     >
       <div className="space-y-3">
         <div className="flex items-start justify-between gap-3">
-          <div className="flex min-w-0 flex-1 items-start gap-3">
+          <div className="flex min-w-0 flex-1 items-start gap-2.5">
+            <SkillFavicon
+              src={skill.faviconUrl}
+              name={skill.name}
+              sourceType={skill.sourceType}
+              className="mt-0.5 h-7 w-7"
+            />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">
                 <h3

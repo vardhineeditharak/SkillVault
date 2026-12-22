@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { Globe, Terminal } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface SkillFaviconProps {
@@ -14,44 +13,50 @@ interface SkillFaviconProps {
 export function SkillFavicon({
   src,
   name,
-  sourceType = "directory",
   className,
 }: SkillFaviconProps) {
   const [loadedSrc, setLoadedSrc] = React.useState<string | null>(null);
   const [failedSrc, setFailedSrc] = React.useState<string | null>(null);
+  const imgRef = React.useRef<HTMLImageElement | null>(null);
 
-  const isSafeHttps =
-    typeof src === "string" && src.trim().toLowerCase().startsWith("https://");
-  const isLoaded = Boolean(src && loadedSrc === src);
-  const isFailed = Boolean(src && failedSrc === src);
+  const normalizedSrc = typeof src === "string" ? src.trim() : "";
+  const isSafeHttps = normalizedSrc.toLowerCase().startsWith("https://");
+  const isLoaded = Boolean(normalizedSrc && loadedSrc === normalizedSrc);
+  const isFailed = Boolean(normalizedSrc && failedSrc === normalizedSrc);
+
+  React.useEffect(() => {
+    if (!isSafeHttps || isFailed) return;
+    const img = imgRef.current;
+    if (img && img.complete && img.naturalWidth > 0) {
+      setLoadedSrc(normalizedSrc);
+    }
+  }, [isSafeHttps, isFailed, normalizedSrc]);
+
+  const initial = (name.trim().charAt(0) || "S").toUpperCase();
 
   return (
     <div
       className={cn(
-        "relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#ededed]/8 bg-[#232325] text-[#a1a1a6]",
+        "relative flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-md border border-white/12 bg-[#141414] font-mono text-[11px] font-medium text-[#a1a1a1]",
         className
       )}
     >
-      {/* Keep a fallback icon mounted underneath until the image finishes loading */}
-      {sourceType === "skills_sh" ? (
-        <Terminal className="h-4 w-4" strokeWidth={1.5} />
-      ) : (
-        <Globe className="h-4 w-4" strokeWidth={1.5} />
-      )}
+      <span aria-hidden="true">{initial}</span>
 
       {isSafeHttps && !isFailed && (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={src!}
-          alt={`${name} icon`}
-          width={32}
-          height={32}
-          loading="lazy"
+          ref={imgRef}
+          src={normalizedSrc}
+          alt={`${name} logo`}
+          width={28}
+          height={28}
+          decoding="async"
           referrerPolicy="no-referrer"
-          onLoad={() => setLoadedSrc(src ?? null)}
-          onError={() => setFailedSrc(src ?? null)}
+          onLoad={() => setLoadedSrc(normalizedSrc)}
+          onError={() => setFailedSrc(normalizedSrc)}
           className={cn(
-            "absolute inset-0 h-full w-full object-cover transition-opacity duration-150",
+            "absolute inset-0 h-full w-full bg-[#141414] object-cover transition-opacity duration-150",
             isLoaded ? "opacity-100" : "opacity-0"
           )}
         />
