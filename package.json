@@ -15,7 +15,8 @@
     "db:push": "drizzle-kit push",
     "db:migrate": "drizzle-kit migrate",
     "db:wipe": "tsx src/db/wipe.ts",
-    "db:seed": "tsx src/db/seed.ts"
+    "db:seed": "tsx src/db/seed.ts",
+    "catalog:sync": "node scripts/sync-skills-sh.mjs"
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "^1.7.30",

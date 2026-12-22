@@ -58,4 +58,5 @@ export interface DirectoryPageResult {
   totalCatalogSkills: number;
   totalCatalogLibraries: number;
   totalOfficialSkills: number;
+  catalogUpdatedAt?: string;
 }

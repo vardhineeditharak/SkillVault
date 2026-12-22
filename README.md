@@ -44,3 +44,19 @@ An open-source, dark-first **Agent Skills Bookmark Manager & Multi-Skill Install
    ```bash
    npm run dev
    ```
+
+## Daily Catalog Sync (Vercel Cron)
+
+`vercel.json` schedules a daily **Vercel Cron Job** at `03:00 UTC` calling `GET /api/cron/sync-skills` (no GitHub Actions required):
+
+- Fetches fresh `trending`, `hot`, and `all-time` rankings from `skills.sh` within a bounded timeout and upserts them into Postgres (`libraries` and `library_skills`) without wiping existing entries.
+- `/api/directory` automatically serves the live Postgres catalog when populated, falling back to `src/data/skills-sh-catalog.json` if the database is unconfigured or unreachable.
+- Requires **`CRON_SECRET`** to be set in your Vercel project environment variables (Vercel sends it as `Authorization: Bearer <CRON_SECRET>` automatically).
+
+You can also run a full local snapshot sync anytime with:
+
+```bash
+npm run catalog:sync
+# or preview changes without writing:
+node scripts/sync-skills-sh.mjs --dry-run
+```

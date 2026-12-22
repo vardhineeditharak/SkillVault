@@ -250,5 +250,6 @@ export function querySkillsShDirectory(
     totalCatalogSkills: index.skills.length,
     totalCatalogLibraries: index.libraries.length,
     totalOfficialSkills: index.totalOfficialSkills,
+    catalogUpdatedAt: index.generatedAt,
   };
 }

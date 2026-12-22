@@ -1,5 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import type { CuratedSkillItem } from "@/lib/curated-libraries";
+import { and, asc, desc, eq, ilike, or, sql } from "drizzle-orm";
+import { getDb, isDatabaseConfigured } from "@/db";
+import { libraries, librarySkills } from "@/db/schema";
+import type {
+  CuratedSkillItem,
+  DirectoryPageResult,
+} from "@/lib/curated-libraries";
 import {
   buildSkillsShUrl,
   buildSourceFaviconUrl,
@@ -17,6 +23,109 @@ interface SkillsShSearchItem {
   name?: string;
   installs?: number;
   isOfficial?: boolean;
+}
+
+async function queryDirectoryFromDatabase(options: {
+  q: string;
+  library: string;
+  officialOnly: boolean;
+  page: number;
+  limit: number;
+}): Promise<DirectoryPageResult | null> {
+  if (!isDatabaseConfigured()) return null;
+
+  try {
+    const db = getDb();
+    const conditions = [];
+
+    if (options.officialOnly) {
+      conditions.push(eq(librarySkills.isOfficial, true));
+    }
+    if (options.library && options.library !== "all") {
+      conditions.push(
+        or(
+          eq(librarySkills.libraryId, `lib-${options.library.toLowerCase()}`),
+          eq(librarySkills.sourceRepo, options.library)
+        )
+      );
+    }
+    if (options.q) {
+      const pattern = `%${options.q}%`;
+      conditions.push(
+        or(
+          ilike(librarySkills.name, pattern),
+          ilike(librarySkills.skillSlug, pattern),
+          ilike(librarySkills.sourceRepo, pattern)
+        )
+      );
+    }
+
+    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+    const offset = (options.page - 1) * options.limit;
+
+    const [
+      rows,
+      matchedCountRows,
+      totalSkillRows,
+      totalLibRows,
+      officialRows,
+    ] = await Promise.all([
+      db
+        .select()
+        .from(librarySkills)
+        .where(whereClause)
+        .orderBy(
+          desc(librarySkills.installs),
+          asc(librarySkills.sourceRepo),
+          asc(librarySkills.skillSlug)
+        )
+        .limit(options.limit)
+        .offset(offset),
+      db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(librarySkills)
+        .where(whereClause),
+      db.select({ count: sql<number>`count(*)::int` }).from(librarySkills),
+      db.select({ count: sql<number>`count(*)::int` }).from(libraries),
+      db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(librarySkills)
+        .where(eq(librarySkills.isOfficial, true)),
+    ]);
+
+    const totalCatalogSkills = totalSkillRows[0]?.count ?? 0;
+    if (totalCatalogSkills === 0) return null;
+
+    const skills: CuratedSkillItem[] = rows.map((row) => ({
+      id: row.id,
+      librarySlug: toLibrarySlug(row.sourceRepo),
+      libraryName: row.sourceRepo,
+      name: row.name,
+      skillSlug: row.skillSlug,
+      sourceRepo: row.sourceRepo,
+      url: row.url,
+      description: row.description,
+      tags: row.tags,
+      faviconUrl: row.faviconUrl ?? buildSourceFaviconUrl(row.sourceRepo),
+      sourceType: "skills_sh",
+      installs: row.installs,
+      isOfficial: row.isOfficial,
+    }));
+
+    const total = matchedCountRows[0]?.count ?? 0;
+    return {
+      skills,
+      total,
+      page: options.page,
+      limit: options.limit,
+      hasMore: offset + skills.length < total,
+      totalCatalogSkills,
+      totalCatalogLibraries: totalLibRows[0]?.count ?? 0,
+      totalOfficialSkills: officialRows[0]?.count ?? 0,
+    };
+  } catch {
+    return null;
+  }
 }
 
 async function fetchLiveSkillsShSearch(
@@ -85,21 +194,32 @@ export async function GET(request: NextRequest) {
     ? Math.min(100, Math.max(1, Math.floor(rawLimit)))
     : 50;
 
-  const localResult = querySkillsShDirectory({
+  // Prefer Postgres catalog (kept fresh daily by /api/cron/sync-skills);
+  // fall back to the bundled skills-sh-catalog.json snapshot when unavailable.
+  const dbResult = await queryDirectoryFromDatabase({
     q,
     library,
     officialOnly,
     page,
     limit,
   });
+  const baseResult =
+    dbResult ??
+    querySkillsShDirectory({
+      q,
+      library,
+      officialOnly,
+      page,
+      limit,
+    });
 
   // For searches on page 1, merge live results from the full skills.sh index
-  // so long-tail skills beyond the 21,647-skill local snapshot remain discoverable.
+  // so long-tail skills beyond the stored catalog remain discoverable.
   if (q.length >= 2 && page === 1 && library === "all") {
     const liveItems = await fetchLiveSkillsShSearch(q);
     if (liveItems.length > 0) {
       const mergedMap = new Map<string, CuratedSkillItem>();
-      for (const item of localResult.skills) {
+      for (const item of baseResult.skills) {
         mergedMap.set(item.id, item);
       }
       for (const item of liveItems) {
@@ -119,10 +239,10 @@ export async function GET(request: NextRequest) {
 
       return NextResponse.json(
         {
-          ...localResult,
+          ...baseResult,
           skills: merged.slice(0, limit),
-          total: Math.max(localResult.total, merged.length),
-          hasMore: localResult.hasMore || merged.length > limit,
+          total: Math.max(baseResult.total, merged.length),
+          hasMore: baseResult.hasMore || merged.length > limit,
         },
         {
           headers: {
@@ -133,7 +253,7 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  return NextResponse.json(localResult, {
+  return NextResponse.json(baseResult, {
     headers: {
       "Cache-Control": "public, max-age=60, stale-while-revalidate=300",
     },
