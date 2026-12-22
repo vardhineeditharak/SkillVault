@@ -1,17 +1,17 @@
 @import "tailwindcss";
 
 :root {
-  --bg-deepest: #0f0f10;
-  --background: #141415;
-  --surface: #19191b;
-  --surface-raised: #232325;
-  --border: rgba(237, 237, 237, 0.08);
-  --border-strong: rgba(237, 237, 237, 0.16);
+  --bg-deepest: #000000;
+  --background: #000000;
+  --surface: #0a0a0a;
+  --surface-raised: #141414;
+  --border: rgba(255, 255, 255, 0.12);
+  --border-strong: rgba(255, 255, 255, 0.24);
   --foreground: #ededed;
-  --secondary: #a1a1a6;
-  --muted: #85858b;
+  --secondary: #a1a1a1;
+  --muted: #737373;
   --accent: #ededed;
-  --accent-foreground: #141415;
+  --accent-foreground: #000000;
   --signal: #4cc38a;
   --danger: #e5484d;
 
@@ -80,10 +80,10 @@ button,
   }
   .hover-card:hover {
     border-color: var(--border-strong);
-    background-color: #1d1d20;
+    background-color: #111111;
   }
   .hover-row:hover {
-    background-color: rgba(237, 237, 237, 0.03);
+    background-color: rgba(255, 255, 255, 0.04);
   }
 }
 
