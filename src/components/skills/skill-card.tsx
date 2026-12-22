@@ -31,6 +31,8 @@ export interface DisplaySkill {
   notes?: string;
   libraryName?: string;
   isBookmarked?: boolean;
+  installs?: number;
+  isOfficial?: boolean;
 }
 
 interface SkillCardProps {
@@ -109,6 +111,22 @@ export function SkillCard({
   const visibleTags = skill.tags.slice(0, 3);
   const overflowTagCount = Math.max(0, skill.tags.length - 3);
   const metaParts = [SOURCE_LABEL[skill.sourceType], ...visibleTags];
+  if (typeof skill.installs === "number" && skill.installs > 0) {
+    const formatted =
+      skill.installs >= 1_000_000
+        ? `${(skill.installs / 1_000_000).toFixed(skill.installs >= 10_000_000 ? 0 : 1)}M`
+        : skill.installs >= 1_000
+          ? `${(skill.installs / 1_000).toFixed(skill.installs >= 10_000 ? 0 : 1)}K`
+          : String(skill.installs);
+    metaParts.push(`${formatted} installs`);
+  }
+  const subtitle =
+    skill.description ||
+    (skill.sourceType === "skills_sh"
+      ? skill.isOfficial
+        ? `Official skill on skills.sh (${skill.skillSlug})`
+        : `Published on skills.sh (${skill.skillSlug})`
+      : "No description provided");
 
   return (
     <article
@@ -164,10 +182,10 @@ export function SkillCard({
         </div>
 
         <p
-          title={skill.description || undefined}
+          title={subtitle}
           className="line-clamp-2 min-h-10 text-[13px] leading-5 text-[#a1a1a6]"
         >
-          {skill.description || "No description provided"}
+          {subtitle}
         </p>
 
         <p className="truncate font-mono text-[12px] leading-4 text-[#85858b]">

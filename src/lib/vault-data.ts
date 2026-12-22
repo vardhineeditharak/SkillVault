@@ -3,14 +3,12 @@ import { getDb, isDatabaseConfigured } from "@/db";
 import {
   collections,
   collectionSkills,
-  libraries,
-  librarySkills,
   skills,
 } from "@/db/schema";
 import {
-  CURATED_LIBRARIES,
-  type CuratedLibrary,
-} from "@/lib/curated-libraries";
+  getCuratedLibrariesPreview,
+} from "@/lib/skills-sh-catalog";
+import type { CuratedLibrary } from "@/lib/curated-libraries";
 
 export interface VaultSkill {
   id: string;
@@ -39,57 +37,7 @@ export interface VaultCollection {
 }
 
 export async function getCuratedLibrariesCatalog(): Promise<CuratedLibrary[]> {
-  if (!isDatabaseConfigured()) {
-    return CURATED_LIBRARIES;
-  }
-
-  try {
-    const db = getDb();
-    const libRows = await db.select().from(libraries);
-    if (libRows.length === 0) {
-      return CURATED_LIBRARIES;
-    }
-
-    const skillRows = await db.select().from(librarySkills);
-    const byLib = new Map<string, typeof skillRows>();
-    for (const row of skillRows) {
-      const list = byLib.get(row.libraryId) ?? [];
-      list.push(row);
-      byLib.set(row.libraryId, list);
-    }
-
-    return libRows.map((lib) => ({
-      id: lib.id,
-      slug: lib.slug,
-      name: lib.name,
-      ownerRepo: lib.ownerRepo,
-      description: lib.description,
-      homepageUrl: lib.homepageUrl,
-      faviconUrl:
-        lib.faviconUrl ??
-        `https://github.com/${encodeURIComponent(lib.ownerRepo.split("/")[0] || "github")}.png?size=64`,
-      category: lib.category,
-      isOfficial: lib.isOfficial,
-      skills: (byLib.get(lib.id) ?? []).map((s) => ({
-        id: s.id,
-        librarySlug: lib.slug,
-        libraryName: lib.name,
-        name: s.name,
-        skillSlug: s.skillSlug,
-        sourceRepo: s.sourceRepo,
-        url: s.url,
-        description: s.description,
-        tags: s.tags ?? [],
-        faviconUrl:
-          s.faviconUrl ??
-          lib.faviconUrl ??
-          "https://github.com/github.png?size=64",
-        sourceType: s.url.includes("skills.sh") ? "skills_sh" : "github",
-      })),
-    }));
-  } catch {
-    return CURATED_LIBRARIES;
-  }
+  return getCuratedLibrariesPreview(30, 20);
 }
 
 export async function getUserVaultData(userId: string): Promise<{

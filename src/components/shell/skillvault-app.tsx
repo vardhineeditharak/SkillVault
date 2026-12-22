@@ -57,7 +57,11 @@ import { SkillRow } from "@/components/skills/skill-row";
 import { CliInstallerDock } from "@/components/cli/cli-installer-dock";
 import type { DatabaseHealthIssue } from "@/db";
 import { signOut, startGitHubSignIn } from "@/lib/auth-client";
-import type { CuratedLibrary } from "@/lib/curated-libraries";
+import type {
+  CuratedSkillItem,
+  DirectoryPageResult,
+  LibrarySummary,
+} from "@/lib/curated-libraries";
 import { buildInstallCommand, type InstallableSkill } from "@/lib/skills-cli";
 import type { VaultCollection, VaultSkill } from "@/lib/vault-data";
 import { cn, maskEmail } from "@/lib/utils";
@@ -71,7 +75,8 @@ interface SessionUser {
 
 interface SkillVaultAppProps {
   initialUser: SessionUser | null;
-  libraries: CuratedLibrary[];
+  initialDirectory: DirectoryPageResult;
+  topLibraries: LibrarySummary[];
   initialVaultSkills: VaultSkill[];
   initialVaultCollections: VaultCollection[];
   dbConfigured: boolean;
@@ -86,7 +91,8 @@ type ViewMode = "list" | "grid";
 
 export function SkillVaultApp({
   initialUser,
-  libraries,
+  initialDirectory,
+  topLibraries,
   initialVaultSkills,
   initialVaultCollections,
   dbConfigured,
@@ -104,6 +110,24 @@ export function SkillVaultApp({
   const [vaultCollections, setVaultCollections] = React.useState<
     VaultCollection[]
   >(initialVaultCollections);
+
+  // Remote paginated skills.sh directory state
+  const [directorySkills, setDirectorySkills] = React.useState<
+    CuratedSkillItem[]
+  >(initialDirectory.skills);
+  const [directoryTotal, setDirectoryTotal] = React.useState(
+    initialDirectory.total
+  );
+  const [directoryPage, setDirectoryPage] = React.useState(
+    initialDirectory.page
+  );
+  const [directoryHasMore, setDirectoryHasMore] = React.useState(
+    initialDirectory.hasMore
+  );
+  const [directoryLoading, setDirectoryLoading] = React.useState(false);
+  const [directoryLoadingMore, setDirectoryLoadingMore] = React.useState(false);
+  const [officialOnly, setOfficialOnly] = React.useState(false);
+  const isFirstDirectoryEffectRef = React.useRef(true);
 
   // Filters
   const [searchQuery, setSearchQuery] = React.useState("");
@@ -188,24 +212,111 @@ export function SkillVaultApp({
   }, [vaultSkills]);
 
   const exploreSkills = React.useMemo<DisplaySkill[]>(() => {
-    return libraries.flatMap((lib) =>
-      lib.skills.map((skill) => ({
-        id: skill.id,
-        url: skill.url,
-        name: skill.name,
-        description: skill.description,
-        sourceRepo: skill.sourceRepo,
-        skillSlug: skill.skillSlug,
-        sourceType: skill.sourceType,
-        faviconUrl: skill.faviconUrl,
-        tags: skill.tags,
-        libraryName: lib.name,
-        isBookmarked: bookmarkedKeys.has(
-          `${skill.sourceRepo}::${skill.skillSlug}`
-        ),
-      }))
-    );
-  }, [libraries, bookmarkedKeys]);
+    return directorySkills.map((skill) => ({
+      id: skill.id,
+      url: skill.url,
+      name: skill.name,
+      description: skill.description,
+      sourceRepo: skill.sourceRepo,
+      skillSlug: skill.skillSlug,
+      sourceType: skill.sourceType,
+      faviconUrl: skill.faviconUrl,
+      tags: skill.tags,
+      libraryName: skill.libraryName,
+      installs: skill.installs,
+      isOfficial: skill.isOfficial,
+      isBookmarked: bookmarkedKeys.has(
+        `${skill.sourceRepo}::${skill.skillSlug}`
+      ),
+    }));
+  }, [directorySkills, bookmarkedKeys]);
+
+  // Debounced server-backed directory search & filtering across all 21K+ skills.sh skills
+  React.useEffect(() => {
+    if (isFirstDirectoryEffectRef.current) {
+      isFirstDirectoryEffectRef.current = false;
+      return;
+    }
+    if (activeTab !== "explore") return;
+
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      setDirectoryLoading(true);
+      try {
+        const params = new URLSearchParams({
+          page: "1",
+          limit: "50",
+        });
+        const q = searchQuery.trim();
+        if (q) params.set("q", q);
+        if (selectedLibrarySlug !== "all") {
+          params.set("library", selectedLibrarySlug);
+        }
+        if (officialOnly) params.set("official", "true");
+
+        const res = await fetch(`/api/directory?${params.toString()}`, {
+          signal: controller.signal,
+        });
+        if (!res.ok) return;
+        const data = (await res.json()) as DirectoryPageResult;
+        setDirectorySkills(data.skills);
+        setDirectoryTotal(data.total);
+        setDirectoryPage(data.page);
+        setDirectoryHasMore(data.hasMore);
+      } catch {
+        // Ignore aborted fetches
+      } finally {
+        if (!controller.signal.aborted) {
+          setDirectoryLoading(false);
+        }
+      }
+    }, 180);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [activeTab, searchQuery, selectedLibrarySlug, officialOnly]);
+
+  async function handleLoadMoreDirectory() {
+    if (directoryLoadingMore || !directoryHasMore) return;
+    setDirectoryLoadingMore(true);
+    try {
+      const nextPage = directoryPage + 1;
+      const params = new URLSearchParams({
+        page: String(nextPage),
+        limit: "50",
+      });
+      const q = searchQuery.trim();
+      if (q) params.set("q", q);
+      if (selectedLibrarySlug !== "all") {
+        params.set("library", selectedLibrarySlug);
+      }
+      if (officialOnly) params.set("official", "true");
+
+      const res = await fetch(`/api/directory?${params.toString()}`);
+      if (!res.ok) throw new Error("Failed to load more skills");
+      const data = (await res.json()) as DirectoryPageResult;
+      setDirectorySkills((prev) => {
+        const seen = new Set(prev.map((s) => s.id));
+        const merged = [...prev];
+        for (const item of data.skills) {
+          if (!seen.has(item.id)) {
+            seen.add(item.id);
+            merged.push(item);
+          }
+        }
+        return merged;
+      });
+      setDirectoryTotal(data.total);
+      setDirectoryPage(data.page);
+      setDirectoryHasMore(data.hasMore);
+    } catch {
+      toast.error("Could not load more skills");
+    } finally {
+      setDirectoryLoadingMore(false);
+    }
+  }
 
   const vaultDisplaySkills = React.useMemo<DisplaySkill[]>(() => {
     return vaultSkills.map((skill) => ({
@@ -238,22 +349,17 @@ export function SkillVaultApp({
   }, [activeTab, exploreSkills, vaultDisplaySkills]);
 
   const filteredSkills = React.useMemo(() => {
+    if (activeTab === "explore") {
+      return exploreSkills;
+    }
+
     const q = searchQuery.trim().toLowerCase();
-    const list = activeTab === "explore" ? exploreSkills : vaultDisplaySkills;
-
-    return list.filter((skill) => {
-      if (activeTab === "explore" && selectedLibrarySlug !== "all") {
-        const lib = libraries.find((l) => l.slug === selectedLibrarySlug);
-        if (!lib || skill.libraryName !== lib.name) return false;
-      }
-
-      if (activeTab === "vault") {
-        if (favoritesOnly && !skill.isFavorite) return false;
-        if (selectedCollectionId !== "all") {
-          const full = vaultSkills.find((v) => v.id === skill.id);
-          if (!full || !full.collectionIds.includes(selectedCollectionId)) {
-            return false;
-          }
+    return vaultDisplaySkills.filter((skill) => {
+      if (favoritesOnly && !skill.isFavorite) return false;
+      if (selectedCollectionId !== "all") {
+        const full = vaultSkills.find((v) => v.id === skill.id);
+        if (!full || !full.collectionIds.includes(selectedCollectionId)) {
+          return false;
         }
       }
 
@@ -281,8 +387,6 @@ export function SkillVaultApp({
     activeTab,
     exploreSkills,
     vaultDisplaySkills,
-    selectedLibrarySlug,
-    libraries,
     favoritesOnly,
     selectedCollectionId,
     vaultSkills,
@@ -327,7 +431,7 @@ export function SkillVaultApp({
               skillSlug: "ask-sonner",
             },
           ];
-    return buildInstallCommand(source, { global: true, yes: true });
+    return buildInstallCommand(source, { yes: true });
   }, [selectedList]);
 
   function getSelectionKey(skill: { sourceRepo: string; skillSlug: string }) {
@@ -665,7 +769,7 @@ export function SkillVaultApp({
             <span>Open libraries</span>
           </span>
           <span className="font-mono tabular-nums text-[12px] text-[#85858b]">
-            {exploreSkills.length}
+            {initialDirectory.totalCatalogSkills.toLocaleString()}
           </span>
         </button>
 
@@ -696,27 +800,49 @@ export function SkillVaultApp({
       {activeTab === "explore" && (
         <div className="space-y-1">
           <p className="px-3 pb-2 text-[12px] font-medium text-[#85858b]">
-            Skill libraries
+            skills.sh directory
           </p>
           <button
             type="button"
             onClick={() => {
               setSelectedLibrarySlug("all");
+              setOfficialOnly(false);
               setMobileMenuOpen(false);
             }}
             className={cn(
               "pressable flex h-9 w-full items-center justify-between rounded-lg px-3 text-[13px]",
-              selectedLibrarySlug === "all"
+              selectedLibrarySlug === "all" && !officialOnly
                 ? "bg-[#232325] font-medium text-[#ededed] shadow-[inset_0_1px_0_rgba(237,237,237,0.08)]"
                 : "text-[#a1a1a6] hover:bg-[#19191b] hover:text-[#ededed]"
             )}
           >
-            <span>All libraries</span>
+            <span>All skills</span>
             <span className="font-mono tabular-nums text-[12px] text-[#85858b]">
-              {exploreSkills.length}
+              {initialDirectory.totalCatalogSkills.toLocaleString()}
             </span>
           </button>
-          {libraries.map((lib) => (
+          <button
+            type="button"
+            onClick={() => {
+              setOfficialOnly((prev) => !prev);
+              setMobileMenuOpen(false);
+            }}
+            className={cn(
+              "pressable flex h-9 w-full items-center justify-between rounded-lg px-3 text-[13px]",
+              officialOnly
+                ? "bg-[#232325] font-medium text-[#ededed] shadow-[inset_0_1px_0_rgba(237,237,237,0.08)]"
+                : "text-[#a1a1a6] hover:bg-[#19191b] hover:text-[#ededed]"
+            )}
+          >
+            <span>Official only</span>
+            <span className="font-mono tabular-nums text-[12px] text-[#85858b]">
+              {initialDirectory.totalOfficialSkills.toLocaleString()}
+            </span>
+          </button>
+          <p className="px-3 pt-4 pb-2 text-[12px] font-medium text-[#85858b]">
+            Top repositories
+          </p>
+          {topLibraries.map((lib) => (
             <button
               key={lib.id}
               type="button"
@@ -731,9 +857,9 @@ export function SkillVaultApp({
                   : "text-[#a1a1a6] hover:bg-[#19191b] hover:text-[#ededed]"
               )}
             >
-              <span className="truncate text-left">{lib.name}</span>
+              <span className="truncate text-left">{lib.ownerRepo}</span>
               <span className="shrink-0 font-mono tabular-nums text-[12px] text-[#85858b]">
-                {lib.skills.length}
+                {lib.skillCount}
               </span>
             </button>
           ))}
@@ -867,74 +993,77 @@ export function SkillVaultApp({
         </div>
       )}
 
-      {/* Source filter */}
-      <div className="space-y-2">
-        <p className="px-3 text-[12px] font-medium text-[#85858b]">Source</p>
-        <div className="grid grid-cols-2 gap-2 px-1">
-          {(
-            [
-              { id: "all", label: "All" },
-              { id: "skills_sh", label: "skills.sh" },
-              { id: "github", label: "GitHub" },
-              { id: "directory", label: "Directory" },
-            ] as const
-          ).map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setSourceFilter(item.id)}
-              className={cn(
-                "pressable h-8 rounded-lg border px-2 text-[12px] font-medium",
-                sourceFilter === item.id
-                  ? "border-[#ededed]/24 bg-[#232325] text-[#ededed] shadow-[inset_0_1px_0_rgba(237,237,237,0.08)]"
-                  : "border-[#ededed]/8 bg-transparent text-[#a1a1a6] hover-surface"
-              )}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Tags */}
-      {availableTags.length > 0 && (
-        <div className="space-y-2">
-          <div className="flex items-center justify-between px-3">
-            <p className="text-[12px] font-medium text-[#85858b]">Tags</p>
-            {selectedTags.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setSelectedTags([])}
-                className="text-[12px] text-[#a1a1a6] underline underline-offset-4 hover:text-[#ededed]"
-              >
-                Reset
-              </button>
-            )}
-          </div>
-          <div className="flex flex-wrap gap-2 px-1">
-            {availableTags.map(([tag, count]) => {
-              const active = selectedTags.includes(tag);
-              return (
+      {/* Source & Tags filters (Vault mode) */}
+      {activeTab === "vault" && (
+        <>
+          <div className="space-y-2">
+            <p className="px-3 text-[12px] font-medium text-[#85858b]">Source</p>
+            <div className="grid grid-cols-2 gap-2 px-1">
+              {(
+                [
+                  { id: "all", label: "All" },
+                  { id: "skills_sh", label: "skills.sh" },
+                  { id: "github", label: "GitHub" },
+                  { id: "directory", label: "Directory" },
+                ] as const
+              ).map((item) => (
                 <button
-                  key={tag}
+                  key={item.id}
                   type="button"
-                  onClick={() => toggleTagFilter(tag)}
+                  onClick={() => setSourceFilter(item.id)}
                   className={cn(
-                    "pressable inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[12px] leading-none",
-                    active
-                      ? "border-[#ededed]/24 bg-[#232325] font-medium text-[#ededed]"
+                    "pressable h-8 rounded-lg border px-2 text-[12px] font-medium",
+                    sourceFilter === item.id
+                      ? "border-[#ededed]/24 bg-[#232325] text-[#ededed] shadow-[inset_0_1px_0_rgba(237,237,237,0.08)]"
                       : "border-[#ededed]/8 bg-transparent text-[#a1a1a6] hover-surface"
                   )}
                 >
-                  <span>{tag}</span>
-                  <span className="font-mono tabular-nums text-[12px] text-[#85858b]">
-                    {count}
-                  </span>
+                  {item.label}
                 </button>
-              );
-            })}
+              ))}
+            </div>
           </div>
-        </div>
+
+          {availableTags.length > 0 && (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between px-3">
+                <p className="text-[12px] font-medium text-[#85858b]">Tags</p>
+                {selectedTags.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedTags([])}
+                    className="text-[12px] text-[#a1a1a6] underline underline-offset-4 hover:text-[#ededed]"
+                  >
+                    Reset
+                  </button>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-2 px-1">
+                {availableTags.map(([tag, count]) => {
+                  const active = selectedTags.includes(tag);
+                  return (
+                    <button
+                      key={tag}
+                      type="button"
+                      onClick={() => toggleTagFilter(tag)}
+                      className={cn(
+                        "pressable inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[12px] leading-none",
+                        active
+                          ? "border-[#ededed]/24 bg-[#232325] font-medium text-[#ededed]"
+                          : "border-[#ededed]/8 bg-transparent text-[#a1a1a6] hover-surface"
+                      )}
+                    >
+                      <span>{tag}</span>
+                      <span className="font-mono tabular-nums text-[12px] text-[#85858b]">
+                        {count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </>
       )}
     </div>
   );
@@ -1190,15 +1319,15 @@ export function SkillVaultApp({
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px] text-[#85858b]">
               <span>
                 <strong className="font-mono font-medium tabular-nums text-[#ededed]">
-                  {libraries.length}
+                  {initialDirectory.totalCatalogLibraries.toLocaleString()}
                 </strong>{" "}
-                open libraries
+                repositories
               </span>
               <span>
                 <strong className="font-mono font-medium tabular-nums text-[#ededed]">
-                  {exploreSkills.length}
+                  {initialDirectory.totalCatalogSkills.toLocaleString()}
                 </strong>{" "}
-                curated skills
+                skills from skills.sh
               </span>
               <span>
                 <strong className="font-mono font-medium text-[#ededed]">
@@ -1275,7 +1404,7 @@ export function SkillVaultApp({
                           </span>
                         )}
                         <span className="whitespace-nowrap text-[#85858b]">
-                          -g -y
+                          -y
                         </span>
                       </div>
                     </div>
@@ -1402,12 +1531,13 @@ export function SkillVaultApp({
             <div className="flex items-baseline gap-3 min-w-0">
               <h2 className="truncate text-[18px] font-medium leading-6 text-[#ededed]">
                 {activeTab === "explore"
-                  ? "Open-source skills directory"
+                  ? "skills.sh directory"
                   : "Personal bookmarks"}
               </h2>
               <span className="shrink-0 font-mono text-[13px] tabular-nums text-[#85858b]">
-                {filteredSkills.length}{" "}
-                {filteredSkills.length === 1 ? "skill" : "skills"}
+                {activeTab === "explore"
+                  ? `${directoryTotal.toLocaleString()} ${directoryTotal === 1 ? "skill" : "skills"}${directoryLoading ? " (updating)" : ""}`
+                  : `${filteredSkills.length.toLocaleString()} ${filteredSkills.length === 1 ? "skill" : "skills"}`}
               </span>
             </div>
 
@@ -1447,7 +1577,7 @@ export function SkillVaultApp({
                   onClick={handleSelectVisible}
                   className="h-8 text-[13px]"
                 >
-                  Select all
+                  Select visible
                 </Button>
               )}
 
@@ -1552,6 +1682,7 @@ export function SkillVaultApp({
                       setFavoritesOnly(false);
                       setSelectedCollectionId("all");
                       setSelectedLibrarySlug("all");
+                      setOfficialOnly(false);
                     }}
                   >
                     Reset filters
@@ -1648,6 +1779,26 @@ export function SkillVaultApp({
                   />
                 );
               })}
+            </div>
+          )}
+
+          {activeTab === "explore" && filteredSkills.length > 0 && (
+            <div className="mt-6 flex flex-col items-center justify-between gap-3 rounded-xl border border-[#ededed]/8 bg-[#19191b] px-4 py-3 sm:flex-row">
+              <p className="font-mono text-[12px] tabular-nums text-[#85858b]">
+                Showing {filteredSkills.length.toLocaleString()} of{" "}
+                {directoryTotal.toLocaleString()} skills
+              </p>
+              {directoryHasMore && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  disabled={directoryLoadingMore}
+                  onClick={handleLoadMoreDirectory}
+                >
+                  {directoryLoadingMore ? "Loading" : "Load 50 more"}
+                </Button>
+              )}
             </div>
           )}
         </main>

@@ -2,10 +2,16 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { checkDatabaseHealth, getDb, isDatabaseConfigured } from "./index";
 import { libraries, librarySkills } from "./schema";
-import { CURATED_LIBRARIES } from "../lib/curated-libraries";
+import {
+  getAllSkillsShLibraries,
+  getAllSkillsShSkills,
+  isDomainSource,
+} from "../lib/skills-sh-catalog";
 
 function loadLocalEnvFiles(): void {
-  const load = (process as NodeJS.Process & { loadEnvFile?: (path?: string) => void }).loadEnvFile;
+  const load = (
+    process as NodeJS.Process & { loadEnvFile?: (path?: string) => void }
+  ).loadEnvFile;
   if (typeof load !== "function") return;
 
   for (const filename of [".env.local", ".env"]) {
@@ -16,7 +22,9 @@ function loadLocalEnvFiles(): void {
   }
 }
 
-export async function seedCuratedLibraries(): Promise<{
+const BATCH_SIZE = 500;
+
+export async function seedSkillsShCatalog(): Promise<{
   seededLibraries: number;
   seededSkills: number;
 }> {
@@ -25,65 +33,57 @@ export async function seedCuratedLibraries(): Promise<{
   }
 
   const db = getDb();
-  let seededLibraries = 0;
-  let seededSkills = 0;
+  const allLibraries = getAllSkillsShLibraries();
+  const allSkills = getAllSkillsShSkills();
 
-  for (const lib of CURATED_LIBRARIES) {
-    await db
-      .insert(libraries)
-      .values({
-        id: lib.id,
-        slug: lib.slug,
-        name: lib.name,
-        ownerRepo: lib.ownerRepo,
-        description: lib.description,
-        homepageUrl: lib.homepageUrl,
-        faviconUrl: lib.faviconUrl,
-        category: lib.category,
-        isOfficial: lib.isOfficial,
-      })
-      .onConflictDoUpdate({
-        target: libraries.slug,
-        set: {
-          name: lib.name,
-          description: lib.description,
-          homepageUrl: lib.homepageUrl,
-          faviconUrl: lib.faviconUrl,
-          category: lib.category,
-          isOfficial: lib.isOfficial,
-        },
-      });
-    seededLibraries += 1;
+  // Wipe previous directory catalog entries before loading the fresh skills.sh snapshot.
+  await db.delete(librarySkills);
+  await db.delete(libraries);
 
-    for (const skill of lib.skills) {
-      await db
-        .insert(librarySkills)
-        .values({
-          id: skill.id,
-          libraryId: lib.id,
-          name: skill.name,
-          skillSlug: skill.skillSlug,
-          sourceRepo: skill.sourceRepo,
-          url: skill.url,
-          description: skill.description,
-          tags: skill.tags,
-          faviconUrl: skill.faviconUrl,
-        })
-        .onConflictDoUpdate({
-          target: librarySkills.id,
-          set: {
-            name: skill.name,
-            description: skill.description,
-            url: skill.url,
-            tags: skill.tags,
-            faviconUrl: skill.faviconUrl,
-          },
-        });
-      seededSkills += 1;
-    }
+  const libIdByRepo = new Map<string, string>();
+  for (const lib of allLibraries) {
+    libIdByRepo.set(lib.ownerRepo, lib.id);
   }
 
-  return { seededLibraries, seededSkills };
+  for (let i = 0; i < allLibraries.length; i += BATCH_SIZE) {
+    const chunk = allLibraries.slice(i, i + BATCH_SIZE).map((lib) => ({
+      id: lib.id,
+      slug: lib.slug,
+      name: lib.name,
+      ownerRepo: lib.ownerRepo,
+      description: isDomainSource(lib.ownerRepo)
+        ? `Skills hosted at ${lib.ownerRepo} on skills.sh`
+        : `Skills published from ${lib.ownerRepo} on skills.sh`,
+      homepageUrl: lib.homepageUrl,
+      faviconUrl: lib.faviconUrl,
+      category: lib.isOfficial ? "Official" : "Community",
+      isOfficial: lib.isOfficial,
+      installs: lib.totalInstalls,
+    }));
+    await db.insert(libraries).values(chunk).onConflictDoNothing();
+  }
+
+  for (let i = 0; i < allSkills.length; i += BATCH_SIZE) {
+    const chunk = allSkills.slice(i, i + BATCH_SIZE).map((skill) => ({
+      id: skill.id,
+      libraryId: libIdByRepo.get(skill.sourceRepo) ?? `lib-${skill.librarySlug}`,
+      name: skill.name,
+      skillSlug: skill.skillSlug,
+      sourceRepo: skill.sourceRepo,
+      url: skill.url,
+      description: skill.description,
+      tags: skill.tags,
+      faviconUrl: skill.faviconUrl,
+      installs: skill.installs,
+      isOfficial: skill.isOfficial,
+    }));
+    await db.insert(librarySkills).values(chunk).onConflictDoNothing();
+  }
+
+  return {
+    seededLibraries: allLibraries.length,
+    seededSkills: allSkills.length,
+  };
 }
 
 // Allow running directly via `npm run db:seed`
@@ -94,10 +94,10 @@ const isDirectExecution =
 
 if (isDirectExecution) {
   loadLocalEnvFiles();
-  seedCuratedLibraries()
+  seedSkillsShCatalog()
     .then(({ seededLibraries, seededSkills }) => {
       console.log(
-        `Seeded ${seededLibraries} curated libraries and ${seededSkills} skills.`
+        `Replaced catalog with ${seededLibraries} libraries and ${seededSkills} skills from skills.sh.`
       );
       process.exit(0);
     })
@@ -105,15 +105,15 @@ if (isDirectExecution) {
       const health = await checkDatabaseHealth().catch(() => null);
       if (health?.issue === "unreachable") {
         console.error(
-          "Failed to seed curated libraries: cannot reach PostgreSQL host in DATABASE_URL (DNS or network error)."
+          "Failed to seed skills.sh catalog: cannot reach PostgreSQL host in DATABASE_URL (DNS or network error)."
         );
       } else if (health?.issue === "schema_missing") {
         console.error(
-          "Failed to seed curated libraries: database tables do not exist yet. Run `npm run db:push` cleanly first."
+          "Failed to seed skills.sh catalog: database tables do not exist yet. Run `npm run db:push` cleanly first."
         );
       } else {
         const detail = err instanceof Error ? err.message : "Unknown error";
-        console.error("Failed to seed curated libraries:", detail);
+        console.error("Failed to seed skills.sh catalog:", detail);
       }
       process.exit(1);
     });

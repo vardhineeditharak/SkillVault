@@ -33,7 +33,6 @@ export function CliInstallerDock({
   onClearSelection,
   onRemoveSkill,
 }: CliInstallerDockProps) {
-  const [globalInstall, setGlobalInstall] = React.useState(true);
   const [autoConfirm, setAutoConfirm] = React.useState(true);
   const [shell, setShell] = React.useState<ShellKind>("bash");
   const [agents, setAgents] = React.useState<SupportedAgentId[]>([]);
@@ -49,12 +48,11 @@ export function CliInstallerDock({
   const built = React.useMemo(
     () =>
       buildInstallCommand(selectedSkills, {
-        global: globalInstall,
         yes: autoConfirm,
         agents,
         shell,
       }),
-    [selectedSkills, globalInstall, autoConfirm, agents, shell]
+    [selectedSkills, autoConfirm, agents, shell]
   );
 
   function toggleAgent(id: SupportedAgentId) {
@@ -79,8 +77,7 @@ export function CliInstallerDock({
   }
 
   const visible = selectedSkills.length > 0;
-  const activeFlagCount =
-    (globalInstall ? 1 : 0) + (autoConfirm ? 1 : 0) + agents.length;
+  const activeFlagCount = (autoConfirm ? 1 : 0) + agents.length;
 
   return (
     <div
@@ -153,7 +150,7 @@ export function CliInstallerDock({
                     Vercel Skills CLI options
                   </h4>
                   <p className="text-[13px] leading-5 text-[#a1a1a6]">
-                    Configure flags for{" "}
+                    Configure flags for project-level{" "}
                     <code className="font-mono text-[#ededed]">
                       npx skills add
                     </code>
@@ -161,19 +158,6 @@ export function CliInstallerDock({
                 </div>
 
                 <div className="space-y-2">
-                  <label className="flex cursor-pointer items-center justify-between rounded-lg border border-[#ededed]/8 bg-[#0f0f10] px-3 py-2 text-[13px] text-[#ededed]">
-                    <span>
-                      Global install (
-                      <code className="font-mono text-[#a1a1a6]">-g</code>)
-                    </span>
-                    <input
-                      type="checkbox"
-                      checked={globalInstall}
-                      onChange={(e) => setGlobalInstall(e.target.checked)}
-                      className="h-4 w-4 accent-[#ededed]"
-                    />
-                  </label>
-
                   <label className="flex cursor-pointer items-center justify-between rounded-lg border border-[#ededed]/8 bg-[#0f0f10] px-3 py-2 text-[13px] text-[#ededed]">
                     <span>
                       Skip prompts (

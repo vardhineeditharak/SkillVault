@@ -4,7 +4,11 @@ import {
   isGitHubOAuthConfigured,
   resolveAppBaseUrl,
 } from "@/lib/auth";
-import { getCuratedLibrariesCatalog, getUserVaultData } from "@/lib/vault-data";
+import {
+  getTopSkillsShLibraries,
+  querySkillsShDirectory,
+} from "@/lib/skills-sh-catalog";
+import { getUserVaultData } from "@/lib/vault-data";
 import { SkillVaultApp } from "@/components/shell/skillvault-app";
 
 export const dynamic = "force-dynamic";
@@ -14,9 +18,11 @@ export default async function HomePage() {
   const githubConfigured = isGitHubOAuthConfigured();
   const authBaseUrl = resolveAppBaseUrl();
 
-  const [session, libraries, dbHealth] = await Promise.all([
+  const initialDirectory = querySkillsShDirectory({ page: 1, limit: 50 });
+  const topLibraries = getTopSkillsShLibraries(30);
+
+  const [session, dbHealth] = await Promise.all([
     getServerSession(),
-    getCuratedLibrariesCatalog(),
     checkDatabaseHealth(),
   ]);
 
@@ -27,7 +33,8 @@ export default async function HomePage() {
   return (
     <SkillVaultApp
       initialUser={session?.user ?? null}
-      libraries={libraries}
+      initialDirectory={initialDirectory}
+      topLibraries={topLibraries}
       initialVaultSkills={vault.skills}
       initialVaultCollections={vault.collections}
       dbConfigured={dbConfigured}

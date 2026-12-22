@@ -15,7 +15,6 @@ export interface InstallableSkill {
 export type ShellKind = "bash" | "powershell";
 
 export interface CliOptions {
-  global?: boolean;
   yes?: boolean;
   agents?: SupportedAgentId[];
   shell?: ShellKind;
@@ -38,8 +37,8 @@ export interface CliBuildResult {
 const ALLOWED_AGENT_SET = new Set<string>(SUPPORTED_AGENTS.map((a) => a.id));
 
 /**
- * Generates a single shell-safe `npx skills add` installation command supporting
- * multiple skills from both the same repository (--skill a --skill b) and
+ * Generates a single shell-safe project-level `npx skills add` installation command
+ * supporting multiple skills from both the same repository (--skill a --skill b) and
  * distinct repositories (chained per repository).
  */
 export function buildInstallCommand(
@@ -47,7 +46,6 @@ export function buildInstallCommand(
   options: CliOptions = {}
 ): CliBuildResult {
   const {
-    global = false,
     yes = false,
     agents = [],
     shell = "bash",
@@ -80,9 +78,6 @@ export function buildInstallCommand(
   );
 
   const flagSuffixParts: string[] = [];
-  if (global) {
-    flagSuffixParts.push("-g");
-  }
   for (const agent of safeAgents) {
     flagSuffixParts.push(`-a ${agent}`);
   }

@@ -7,7 +7,7 @@ An open-source, dark-first **Agent Skills Bookmark Manager & Multi-Skill Install
 - **Open-Source Multi-Library Catalog:** Browse curated libraries (`vercel-labs/agent-skills`, `emilkowalski/skills`, `neondatabase/agent-skills`, `vercel-labs/agent-browser`, `anthropics/skills`, `vercel-labs/skills`) out of the box.
 - **URL Bookmarking & Auto-Metadata:** Paste URLs from `skills.sh`, GitHub (`SKILL.md` frontmatter + repo avatar), or any HTTPS skill directory to extract title, description, `owner/repo`, slug, and favicon — with full manual editing.
 - **GitHub OAuth Personal Vault:** Sign in with GitHub to save personal bookmarks, organize custom collections, manage tags and favorites, and store private notes in Postgres.
-- **Single-Command Multi-Skill CLI Builder:** Select multiple skills from the same repository or across different repositories and generate a ready-to-copy `npx skills add` command with `-g`, `-y`, `-a <agent>`, and Bash/PowerShell chain options.
+- **Single-Command Multi-Skill CLI Builder:** Select multiple skills from the same repository or across different repositories and generate a ready-to-copy project-level `npx skills add` command with `-y`, `-a <agent>`, and Bash/PowerShell chain options.
 
 ## Local Setup
 

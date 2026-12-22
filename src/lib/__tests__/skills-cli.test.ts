@@ -18,14 +18,15 @@ describe("buildInstallCommand", () => {
           skillSlug: "web-design-guidelines",
         },
       ],
-      { global: true, yes: true }
+      { yes: true }
     );
 
     expect(result.totalSkills).toBe(2);
     expect(result.totalRepos).toBe(1);
     expect(result.command).toBe(
-      "npx skills add vercel-labs/agent-skills --skill react-best-practices --skill web-design-guidelines -g -y"
+      "npx skills add vercel-labs/agent-skills --skill react-best-practices --skill web-design-guidelines -y"
     );
+    expect(result.command).not.toMatch(/(^|\s)-g(\s|$)/);
   });
 
   it("groups skills by repository and chains distinct repositories cleanly", () => {
@@ -56,7 +57,7 @@ describe("buildInstallCommand", () => {
           skillSlug: "animate",
         },
       ],
-      { global: false, yes: false, agents: ["claude-code", "cursor"] }
+      { yes: false, agents: ["claude-code", "cursor"] }
     );
 
     expect(result.totalSkills).toBe(4);
@@ -88,12 +89,12 @@ describe("buildInstallCommand", () => {
           skillSlug: "agent-browser",
         },
       ],
-      { shell: "powershell", global: true }
+      { shell: "powershell" }
     );
 
     expect(result.totalSkills).toBe(2);
     expect(result.command).toBe(
-      "npx skills add neondatabase/agent-skills --skill neon -g ; npx skills add vercel-labs/agent-browser --skill agent-browser -g"
+      "npx skills add neondatabase/agent-skills --skill neon ; npx skills add vercel-labs/agent-browser --skill agent-browser"
     );
   });
 

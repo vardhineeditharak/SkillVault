@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   boolean,
   index,
+  integer,
   pgTable,
   primaryKey,
   text,
@@ -97,6 +98,7 @@ export const libraries = pgTable("libraries", {
   faviconUrl: text("favicon_url"),
   category: text("category").default("General").notNull(),
   isOfficial: boolean("is_official").default(true).notNull(),
+  installs: integer("installs").default(0).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
@@ -117,9 +119,14 @@ export const librarySkills = pgTable(
       .default(sql`'{}'::text[]`)
       .notNull(),
     faviconUrl: text("favicon_url"),
+    installs: integer("installs").default(0).notNull(),
+    isOfficial: boolean("is_official").default(false).notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
-  (table) => [index("library_skills_library_id_idx").on(table.libraryId)]
+  (table) => [
+    index("library_skills_library_id_idx").on(table.libraryId),
+    index("library_skills_installs_idx").on(table.installs),
+  ]
 );
 
 // --- User Personal Bookmarks & Collections ---

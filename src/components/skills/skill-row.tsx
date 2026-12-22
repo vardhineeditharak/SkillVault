@@ -92,6 +92,22 @@ export function SkillRow({
   }
 
   const metaParts = [SOURCE_LABEL[skill.sourceType], ...skill.tags.slice(0, 2)];
+  if (typeof skill.installs === "number" && skill.installs > 0) {
+    const formatted =
+      skill.installs >= 1_000_000
+        ? `${(skill.installs / 1_000_000).toFixed(skill.installs >= 10_000_000 ? 0 : 1)}M`
+        : skill.installs >= 1_000
+          ? `${(skill.installs / 1_000).toFixed(skill.installs >= 10_000 ? 0 : 1)}K`
+          : String(skill.installs);
+    metaParts.push(`${formatted} installs`);
+  }
+  const subtitle =
+    skill.description ||
+    (skill.sourceType === "skills_sh"
+      ? skill.isOfficial
+        ? "Official skill indexed from skills.sh"
+        : "Indexed from skills.sh directory"
+      : "No description provided");
 
   return (
     <div
@@ -144,16 +160,16 @@ export function SkillRow({
             </span>
           </div>
           <p
-            title={skill.description || undefined}
+            title={subtitle}
             className="mt-1 truncate text-[13px] leading-5 text-[#a1a1a6]"
           >
-            {skill.description || "No description provided"}
+            {subtitle}
           </p>
         </div>
       </div>
 
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-4 pl-11 sm:justify-end sm:pl-0">
-        <span className="hidden xl:inline-block max-w-55 truncate font-mono text-[12px] leading-4 text-[#85858b]">
+        <span className="hidden xl:inline-block max-w-64 truncate font-mono text-[12px] leading-4 text-[#85858b]">
           {metaParts.join(" / ")}
         </span>
 

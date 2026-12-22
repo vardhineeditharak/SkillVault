@@ -1,7 +1,8 @@
 import { z } from "zod";
 
-export const SOURCE_REPO_REGEX = /^[a-zA-Z0-9._-]{1,100}\/[a-zA-Z0-9._-]{1,100}$/;
-export const SKILL_SLUG_REGEX = /^[a-zA-Z0-9._-]{1,100}$/;
+export const SOURCE_REPO_REGEX =
+  /^(?:[a-zA-Z0-9._-]{1,100}\/[a-zA-Z0-9._-]{1,100}|[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+)$/;
+export const SKILL_SLUG_REGEX = /^[a-zA-Z0-9._:-]{1,100}$/;
 export const TAG_REGEX = /^[a-zA-Z0-9._+\- ]{1,32}$/;
 export const HEX_COLOR_REGEX = /^#[0-9a-fA-F]{6}$/;
 
